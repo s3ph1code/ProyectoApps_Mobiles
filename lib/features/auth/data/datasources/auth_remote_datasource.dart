@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../domain/entities/social_provider.dart';
 import '../models/auth_user_model.dart';
 
 abstract class AuthRemoteDataSource {
@@ -19,6 +21,8 @@ abstract class AuthRemoteDataSource {
   });
 
   Future<void> signOut();
+
+  Future<void> signInWithProvider(SocialProvider provider);
 
   Future<void> sendPasswordReset(String email);
 
@@ -84,6 +88,26 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> signOut() => _guard(() => _auth.signOut());
+
+  @override
+  Future<void> signInWithProvider(SocialProvider provider) {
+    return _guard(() async {
+      // Solo abre el flujo OAuth en el navegador; la sesión regresa por el
+      // deep link y la recoge `authStateChanges`.
+      await _auth.signInWithOAuth(
+        _mapProvider(provider),
+        redirectTo: SupabaseConfig.oauthRedirect,
+        authScreenLaunchMode: supabase.LaunchMode.externalApplication,
+      );
+    });
+  }
+
+  supabase.OAuthProvider _mapProvider(SocialProvider provider) {
+    return switch (provider) {
+      SocialProvider.google => supabase.OAuthProvider.google,
+      SocialProvider.facebook => supabase.OAuthProvider.facebook,
+    };
+  }
 
   @override
   Future<void> sendPasswordReset(String email) {

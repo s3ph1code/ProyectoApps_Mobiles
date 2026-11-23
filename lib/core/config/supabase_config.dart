@@ -10,6 +10,12 @@ class SupabaseConfig {
   static const _urlKey = 'SUPABASE_URL';
   static const _anonKeyKey = 'SUPABASE_ANON_KEY';
 
+  /// URL de retorno del flujo OAuth. Debe coincidir con el esquema de deep
+  /// link declarado en Android (`AndroidManifest.xml`) e iOS (`Info.plist`) y
+  /// estar registrada en Supabase → Authentication → URL Configuration →
+  /// Redirect URLs.
+  static const oauthRedirect = 'co.edu.icesi.doulapp://login-callback/';
+
   static Future<void> initialize() async {
     await dotenv.load(fileName: _envFile);
 

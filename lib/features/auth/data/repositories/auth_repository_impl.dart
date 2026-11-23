@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/auth_user.dart';
+import '../../domain/entities/social_provider.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
@@ -38,6 +39,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<Failure, void>> signOut() => _run(remoteDataSource.signOut);
+
+  @override
+  Future<Either<Failure, void>> signInWithProvider(SocialProvider provider) =>
+      _run(() => remoteDataSource.signInWithProvider(provider));
 
   @override
   Future<Either<Failure, void>> sendPasswordReset(String email) =>

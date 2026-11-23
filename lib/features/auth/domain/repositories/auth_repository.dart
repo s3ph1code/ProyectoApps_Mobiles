@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/failures.dart';
 import '../entities/auth_user.dart';
+import '../entities/social_provider.dart';
 
 abstract class AuthRepository {
   /// [displayName] viaja con el registro: el trigger `handle_new_user` lo usa
@@ -19,6 +20,11 @@ abstract class AuthRepository {
   });
 
   Future<Either<Failure, void>> signOut();
+
+  /// Lanza el flujo OAuth con un proveedor externo (Google, Facebook). Solo
+  /// abre el flujo; la sesión llega luego por [authStateChanges] cuando el
+  /// navegador devuelve el control a la app.
+  Future<Either<Failure, void>> signInWithProvider(SocialProvider provider);
 
   /// Envía al correo el enlace para restablecer la contraseña. Por seguridad
   /// responde igual exista o no una cuenta con ese correo.
