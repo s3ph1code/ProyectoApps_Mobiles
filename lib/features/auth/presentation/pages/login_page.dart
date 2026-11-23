@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/doulapp_logo.dart';
 import '../../../../core/widgets/soft_orb.dart';
+import '../../domain/entities/social_provider.dart';
 import '../bloc/login_bloc.dart';
 import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
@@ -40,6 +42,11 @@ class _LoginPageState extends State<LoginPage> {
         password: _passwordController.text,
       ),
     );
+  }
+
+  void _continueWith(SocialProvider provider) {
+    FocusScope.of(context).unfocus();
+    context.read<LoginBloc>().add(LoginProviderPressed(provider));
   }
 
   @override
@@ -194,22 +201,46 @@ class _LoginPageState extends State<LoginPage> {
                                     ),
                                   ),
                                   const SizedBox(height: AppSpacing.md),
-                                  ElevatedButton(
+                                  _PrimaryButton(
                                     key: const Key('login_submit_button'),
+                                    label: 'Iniciar sesión',
+                                    loading: isLoading,
                                     onPressed: isLoading ? null : _submit,
-                                    child: isLoading
-                                        ? const SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.5,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Text('Iniciar sesión'),
                                   ),
                                 ],
                               ),
+                            ),
+                            const SizedBox(height: AppSpacing.xl),
+                            const _OrDivider(),
+                            const SizedBox(height: AppSpacing.lg),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _SocialButton(
+                                    key: const Key('login_google_button'),
+                                    provider: SocialProvider.google,
+                                    icon: Icons.g_mobiledata_rounded,
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => _continueWith(
+                                            SocialProvider.google,
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: _SocialButton(
+                                    key: const Key('login_facebook_button'),
+                                    provider: SocialProvider.facebook,
+                                    icon: Icons.facebook_rounded,
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => _continueWith(
+                                            SocialProvider.facebook,
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             TextButton(
@@ -268,6 +299,150 @@ class _ErrorBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Botón principal con degradado violeta y flecha, usado para «Iniciar sesión».
+class _PrimaryButton extends StatelessWidget {
+  final String label;
+  final bool loading;
+  final VoidCallback? onPressed;
+
+  const _PrimaryButton({
+    super.key,
+    required this.label,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final enabled = onPressed != null;
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.7,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          onTap: onPressed,
+          child: Ink(
+            height: 56,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              gradient: const LinearGradient(
+                colors: [AppColors.sageMid, AppColors.sage, AppColors.sageDeep],
+              ),
+              boxShadow: enabled ? AppShadows.glow(AppColors.sage) : null,
+            ),
+            child: Center(
+              child: loading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Separador «O continúa con» entre el acceso por correo y los proveedores.
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: AppColors.line)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Text(
+            'O continúa con',
+            style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+          ),
+        ),
+        const Expanded(child: Divider(color: AppColors.line)),
+      ],
+    );
+  }
+}
+
+/// Botón blanco para iniciar sesión con un proveedor externo.
+///
+/// NOTA: [icon] es un marcador temporal. Según las guías de marca de Google y
+/// Facebook, el botón debe mostrar su logotipo oficial. Reemplaza el icono por
+/// el asset de marca (por ejemplo `Image.asset('assets/brands/google.png')`)
+/// declarado en `pubspec.yaml` antes de publicar.
+class _SocialButton extends StatelessWidget {
+  final SocialProvider provider;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  const _SocialButton({
+    super.key,
+    required this.provider,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        onTap: onPressed,
+        child: Ink(
+          height: 52,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: AppColors.ink),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                provider.label,
+                style: textTheme.titleMedium?.copyWith(fontSize: 15),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
