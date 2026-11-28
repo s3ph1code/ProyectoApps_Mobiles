@@ -136,7 +136,7 @@ void main() {
         return buildBloc();
       },
       act: (bloc) =>
-          bloc.add(const LoginProviderPressed(SocialProvider.facebook)),
+          bloc.add(const LoginProviderPressed(SocialProvider.google)),
       expect: () => [
         const LoginLoading(),
         LoginFailure(const ServerFailure().message),

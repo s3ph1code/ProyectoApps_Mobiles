@@ -1,8 +1,7 @@
 /// Proveedores de identidad externos admitidos para el inicio de sesión
 /// social. El código coincide con el identificador del proveedor en Supabase.
 enum SocialProvider {
-  google('google', 'Google'),
-  facebook('facebook', 'Facebook');
+  google('google', 'Google');
 
   const SocialProvider(this.code, this.label);
 

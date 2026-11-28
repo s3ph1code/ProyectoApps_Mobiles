@@ -170,7 +170,7 @@ void main() {
         return buildBloc();
       },
       act: (bloc) =>
-          bloc.add(const RegisterProviderPressed(SocialProvider.facebook)),
+          bloc.add(const RegisterProviderPressed(SocialProvider.google)),
       expect: () => [
         const RegisterLoading(),
         RegisterFailure(const ServerFailure().message),

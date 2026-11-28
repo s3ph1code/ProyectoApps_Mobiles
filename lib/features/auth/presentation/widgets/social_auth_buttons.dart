@@ -7,7 +7,7 @@ import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/social_provider.dart';
 
-/// Separador «O continúa con» entre el acceso por correo y los proveedores.
+/// Separador «O continúa con» entre el acceso por correo y el proveedor.
 class OrDivider extends StatelessWidget {
   final String label;
 
@@ -31,10 +31,10 @@ class OrDivider extends StatelessWidget {
   }
 }
 
-/// Fila con los botones de los proveedores externos. La usan el acceso y el
-/// registro: en OAuth, entrar y crear la cuenta son la misma operación.
+/// Acceso con un proveedor externo (Google). Lo usan el acceso y el registro:
+/// en OAuth, entrar y crear la cuenta son la misma operación.
 class SocialAuthButtons extends StatelessWidget {
-  /// Qué hacer al elegir un proveedor; `null` deshabilita los botones.
+  /// Qué hacer al elegir el proveedor; `null` deshabilita el botón.
   final void Function(SocialProvider provider)? onSelected;
 
   /// Prefijo de las claves de prueba: `login` o `register`.
@@ -48,41 +48,23 @@ class SocialAuthButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: SocialAuthButton(
-            key: Key('${keyPrefix}_google_button'),
-            provider: SocialProvider.google,
-            asset: 'assets/brands/google.png',
-            fallbackIcon: Icons.g_mobiledata_rounded,
-            onPressed: onSelected == null
-                ? null
-                : () => onSelected!(SocialProvider.google),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: SocialAuthButton(
-            key: Key('${keyPrefix}_facebook_button'),
-            provider: SocialProvider.facebook,
-            asset: 'assets/brands/facebook.png',
-            fallbackIcon: Icons.facebook_rounded,
-            onPressed: onSelected == null
-                ? null
-                : () => onSelected!(SocialProvider.facebook),
-          ),
-        ),
-      ],
+    return SocialAuthButton(
+      key: Key('${keyPrefix}_google_button'),
+      provider: SocialProvider.google,
+      asset: 'assets/brands/google.png',
+      fallbackIcon: Icons.g_mobiledata_rounded,
+      onPressed: onSelected == null
+          ? null
+          : () => onSelected!(SocialProvider.google),
     );
   }
 }
 
 /// Botón blanco para entrar con un proveedor externo.
 ///
-/// El logotipo sale de [asset]. Las guías de identidad de Google y de Meta
-/// exigen usar sus archivos originales, así que no se dibuja aquí: mientras el
-/// archivo no esté en `assets/brands/`, se muestra un icono neutro.
+/// El logotipo sale de [asset]. La guía de identidad de Google exige usar su
+/// archivo original, así que no se dibuja aquí: mientras el archivo no esté en
+/// `assets/brands/`, se muestra un icono neutro.
 class SocialAuthButton extends StatelessWidget {
   final SocialProvider provider;
   final String asset;

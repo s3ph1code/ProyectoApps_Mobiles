@@ -181,18 +181,4 @@ void main() {
     ).called(1);
   });
 
-  testWidgets('el botón de Facebook lanza el inicio de sesión con el proveedor', (
-    tester,
-  ) async {
-    when(() => bloc.state).thenReturn(const LoginInitial());
-
-    await tester.pumpWidget(buildTestablePage(bloc));
-    await tester.ensureVisible(find.byKey(const Key('login_facebook_button')));
-    await tester.tap(find.byKey(const Key('login_facebook_button')));
-    await tester.pump();
-
-    verify(
-      () => bloc.add(const LoginProviderPressed(SocialProvider.facebook)),
-    ).called(1);
-  });
 }

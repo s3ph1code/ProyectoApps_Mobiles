@@ -105,7 +105,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   supabase.OAuthProvider _mapProvider(SocialProvider provider) {
     return switch (provider) {
       SocialProvider.google => supabase.OAuthProvider.google,
-      SocialProvider.facebook => supabase.OAuthProvider.facebook,
     };
   }
 
