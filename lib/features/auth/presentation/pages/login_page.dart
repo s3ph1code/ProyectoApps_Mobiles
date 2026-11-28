@@ -4,18 +4,27 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_shadows.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/social_provider.dart';
-import '../widgets/social_auth_buttons.dart';
 import '../bloc/login_bloc.dart';
 import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
+import '../widgets/social_auth_buttons.dart';
 
-/// Borde suave de los campos del formulario de acceso.
-const _fieldBorder = Color(0xFFE6DCF5);
+/// Paleta del acceso: tonos pastel con acentos violeta, definidos aquí para no
+/// alterar el tema del resto de la aplicación.
+class _Pal {
+  _Pal._();
+  static const bgTop = Color(0xFFF2E9F9);
+  static const bgMid = Color(0xFFFBEAF4);
+  static const bgBottom = Color(0xFFF3E9FB);
+  static const primary = Color(0xFF8B5CF6);
+  static const primaryDark = Color(0xFF6D4EDC);
+  static const lilac = Color(0xFFC084FC);
+  static const ink = Color(0xFF3B235A);
+  static const inkSoft = Color(0xFF7A6A8F);
+  static const border = Color(0xFFDCCBF3);
+}
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -53,224 +62,150 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+
     return Scaffold(
-      backgroundColor: AppColors.cream,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Fondo pastel con formas orgánicas.
-          Image.asset(
-            'assets/images/login_background.png',
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFFFDF2FA), AppColors.cream, Color(0xFFEDE6F9)],
-                ),
-              ),
-            ),
+      backgroundColor: _Pal.bgTop,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_Pal.bgTop, _Pal.bgMid, _Pal.bgBottom],
+            stops: [0, 0.5, 1],
           ),
-          SafeArea(
-            child: BlocConsumer<LoginBloc, LoginState>(
-              listener: (context, state) {
-                if (state is LoginSuccess) context.go(AppRoutes.postAuth);
-              },
-              builder: (context, state) {
-                final isLoading = state is LoginLoading;
-                final error = state is LoginFailure ? state.message : null;
+        ),
+        child: SafeArea(
+          child: BlocConsumer<LoginBloc, LoginState>(
+            listener: (context, state) {
+              if (state is LoginSuccess) context.go(AppRoutes.postAuth);
+            },
+            builder: (context, state) {
+              final isLoading = state is LoginLoading;
+              final error = state is LoginFailure ? state.message : null;
 
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight - AppSpacing.xxl,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const _HeaderArea(),
-                            const SizedBox(height: AppSpacing.xl),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: AppSpacing.screenHMargin,
-                              ),
-                              child: _TitleBlock(),
-                            ),
-                            const SizedBox(height: AppSpacing.xl),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.screenHMargin,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (error != null) ...[
-                                    _ErrorBanner(message: error),
-                                    const SizedBox(height: AppSpacing.lg),
-                                  ],
-                                  _FormCard(
-                                    emailController: _emailController,
-                                    passwordController: _passwordController,
-                                    obscurePassword: _obscurePassword,
-                                    isLoading: isLoading,
-                                    onToggleObscure: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
-                                    ),
-                                    onSubmit: _submit,
-                                    onForgot: () =>
-                                        context.go(AppRoutes.forgotPassword),
-                                  ),
-                                  const SizedBox(height: AppSpacing.xxl),
-                                  const OrDivider(),
-                            const SizedBox(height: AppSpacing.lg),
-                            SocialAuthButtons(
-                              keyPrefix: 'login',
-                              onSelected: isLoading ? null : _continueWith,
-                            ),
-                                  const SizedBox(height: AppSpacing.xl),
-                                  _RegisterRow(
-                                    onPressed: isLoading
-                                        ? null
-                                        : () => context.go(AppRoutes.register),
-                                  ),
-                                ],
-                              ),
-                            ),
+              // En pantallas bajas o con el teclado abierto, la ilustración
+              // cede espacio al formulario en lugar de empujarlo fuera.
+              final alto = media.size.height;
+              final tecladoAbierto = media.viewInsets.bottom > 0;
+              final heroAncho = media.size.width.clamp(0.0, 430.0);
+              var heroAlto = heroAncho * 500 / 760;
+              if (tecladoAbierto) {
+                heroAlto *= 0.45;
+              } else if (alto < 700) {
+                heroAlto *= 0.78;
+              }
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 28),
+                child: Column(
+                  children: [
+                    _Hero(width: heroAncho, height: heroAlto),
+                    const SizedBox(height: 10),
+                    const _Titulo(),
+                    const SizedBox(height: 26),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      child: Column(
+                        children: [
+                          if (error != null) ...[
+                            _AvisoError(message: error),
+                            const SizedBox(height: 16),
                           ],
-                        ),
+                          _Formulario(
+                            emailController: _emailController,
+                            passwordController: _passwordController,
+                            obscurePassword: _obscurePassword,
+                            isLoading: isLoading,
+                            onToggleObscure: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            onSubmit: _submit,
+                            onForgot: () => context.go(AppRoutes.forgotPassword),
+                            onGoogle: () => _continueWith(SocialProvider.google),
+                          ),
+                          const SizedBox(height: 22),
+                          _PieCrearCuenta(
+                            onPressed: isLoading
+                                ? null
+                                : () => context.go(AppRoutes.register),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Zona superior: la ilustración de maternidad arriba a la derecha y la marca
-/// apoyada abajo a la izquierda, como en el diseño de referencia.
-class _HeaderArea extends StatelessWidget {
-  const _HeaderArea();
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final heroWidth = (width * 0.64).clamp(170.0, 300.0);
-    // La ilustración es 390 × 350.
-    final heroHeight = heroWidth * 350 / 390;
-
-    return SizedBox(
-      height: heroHeight + AppSpacing.sm,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            right: -AppSpacing.lg,
-            top: 0,
-            child: Image.asset(
-              'assets/images/login_hero.png',
-              width: heroWidth,
-              height: heroHeight,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => SizedBox(
-                width: heroWidth,
-                height: heroHeight,
-              ),
-            ),
-          ),
-          const Positioned(
-            left: AppSpacing.screenHMargin,
-            bottom: 0,
-            child: _BrandRow(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BrandRow extends StatelessWidget {
-  const _BrandRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.spa_rounded, size: 32, color: AppColors.sage),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          'Doulapp',
-          style: GoogleFonts.inter(
-            fontSize: 27,
-            fontWeight: FontWeight.w800,
-            color: AppColors.ink,
-            letterSpacing: -0.6,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TitleBlock extends StatelessWidget {
-  const _TitleBlock();
-
-  @override
-  Widget build(BuildContext context) {
-    final title = GoogleFonts.inter(
-      fontSize: 32,
-      fontWeight: FontWeight.w800,
-      height: 1.15,
-      letterSpacing: -0.9,
-      color: AppColors.ink,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          const TextSpan(
-            children: [
-              TextSpan(text: 'Bienvenida a '),
-              TextSpan(
-                text: 'Doulapp',
-                style: TextStyle(
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.sageLight,
-                  decorationThickness: 3,
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          style: title,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Un espacio para cuidarte, escucharte y pedir apoyo cuando lo '
-          'necesites.',
-          style: GoogleFonts.inter(
-            fontSize: 15.5,
-            height: 1.45,
-            color: AppColors.inkSoft,
+              );
+            },
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// Tarjeta del formulario: fondo claro translúcido, esquinas muy redondeadas y
-/// una sombra apenas perceptible.
-class _FormCard extends StatelessWidget {
+/// Ilustración de maternidad que abre la pantalla, con el emblema de Doulapp
+/// integrado en la propia imagen.
+class _Hero extends StatelessWidget {
+  final double width;
+  final double height;
+
+  const _Hero({required this.width, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Image.asset(
+        'assets/images/login_hero.png',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class _Titulo extends StatelessWidget {
+  const _Titulo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 26),
+      child: Column(
+        children: [
+          Text(
+            'Bienvenida a Doulapp',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 31,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              letterSpacing: -0.8,
+              color: _Pal.ink,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Un espacio para cuidarte, escucharte y pedir apoyo cuando lo '
+            'necesites.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 15.5,
+              height: 1.5,
+              color: _Pal.inkSoft,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta con todo el acceso: correo, contraseña, entrar y Google.
+class _Formulario extends StatelessWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final bool obscurePassword;
@@ -278,8 +213,9 @@ class _FormCard extends StatelessWidget {
   final VoidCallback onToggleObscure;
   final VoidCallback onSubmit;
   final VoidCallback onForgot;
+  final VoidCallback onGoogle;
 
-  const _FormCard({
+  const _Formulario({
     required this.emailController,
     required this.passwordController,
     required this.obscurePassword,
@@ -287,28 +223,30 @@ class _FormCard extends StatelessWidget {
     required this.onToggleObscure,
     required this.onSubmit,
     required this.onForgot,
+    required this.onGoogle,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-      ),
+      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        boxShadow: AppShadows.soft,
+        color: Colors.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: _Pal.primaryDark.withValues(alpha: 0.09),
+            blurRadius: 34,
+            offset: const Offset(0, 16),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _FieldLabel('Correo electrónico'),
-          const SizedBox(height: AppSpacing.sm),
+          const _Etiqueta('Correo electrónico'),
+          const SizedBox(height: 10),
           TextField(
             key: const Key('login_email_field'),
             controller: emailController,
@@ -316,14 +254,15 @@ class _FormCard extends StatelessWidget {
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autocorrect: false,
-            decoration: _fieldDecoration(
+            style: GoogleFonts.inter(fontSize: 15.5, color: _Pal.ink),
+            decoration: _decoracion(
               hint: 'tucorreo@ejemplo.com',
               icon: Icons.mail_outline_rounded,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const _FieldLabel('Contraseña'),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 18),
+          const _Etiqueta('Contraseña'),
+          const SizedBox(height: 10),
           TextField(
             key: const Key('login_password_field'),
             controller: passwordController,
@@ -331,7 +270,8 @@ class _FormCard extends StatelessWidget {
             obscureText: obscurePassword,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => isLoading ? null : onSubmit(),
-            decoration: _fieldDecoration(
+            style: GoogleFonts.inter(fontSize: 15.5, color: _Pal.ink),
+            decoration: _decoracion(
               hint: 'Tu contraseña',
               icon: Icons.lock_outline_rounded,
               suffix: IconButton(
@@ -343,7 +283,8 @@ class _FormCard extends StatelessWidget {
                   obscurePassword
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  color: AppColors.inkMuted,
+                  color: _Pal.inkSoft,
+                  size: 22,
                 ),
               ),
             ),
@@ -354,91 +295,102 @@ class _FormCard extends StatelessWidget {
               key: const Key('login_to_forgot_button'),
               onPressed: isLoading ? null : onForgot,
               style: TextButton.styleFrom(
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                foregroundColor: AppColors.sageDark,
+                minimumSize: const Size(0, 42),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                foregroundColor: _Pal.primaryDark,
               ),
               child: Text(
                 '¿Olvidaste tu contraseña?',
                 style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.sageDark,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: _Pal.primaryDark,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _PrimaryButton(
+          const SizedBox(height: 6),
+          _BotonPrincipal(
             key: const Key('login_submit_button'),
             label: 'Iniciar sesión',
             loading: isLoading,
             onPressed: isLoading ? null : onSubmit,
+          ),
+          const SizedBox(height: 22),
+          const OrDivider(),
+          const SizedBox(height: 18),
+          SocialAuthButtons(
+            keyPrefix: 'login',
+            onSelected: isLoading ? null : (_) => onGoogle(),
           ),
         ],
       ),
     );
   }
 
-  InputDecoration _fieldDecoration({
+  InputDecoration _decoracion({
     required String hint,
     required IconData icon,
     Widget? suffix,
   }) {
-    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+    OutlineInputBorder borde(Color color, double ancho) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadii.full),
-      borderSide: BorderSide(color: color, width: width),
+      borderSide: BorderSide(color: color, width: ancho),
     );
 
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: Colors.white,
-      prefixIcon: Icon(icon, color: AppColors.inkMuted, size: 22),
-      suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.lg,
+      fillColor: Colors.white.withValues(alpha: 0.9),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 10, right: 6),
+        child: Icon(icon, color: _Pal.primary, size: 22),
       ),
-      hintStyle: GoogleFonts.inter(fontSize: 15, color: AppColors.inkMuted),
-      border: border(_fieldBorder, 1),
-      enabledBorder: border(_fieldBorder, 1),
-      focusedBorder: border(AppColors.sage, 1.6),
-      errorBorder: border(AppColors.error, 1),
-      focusedErrorBorder: border(AppColors.error, 1.6),
-      disabledBorder: border(_fieldBorder, 1),
+      prefixIconConstraints: const BoxConstraints(minWidth: 48),
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      hintStyle: GoogleFonts.inter(
+        fontSize: 15.5,
+        color: _Pal.inkSoft.withValues(alpha: 0.75),
+      ),
+      border: borde(_Pal.border, 1),
+      enabledBorder: borde(_Pal.border, 1),
+      focusedBorder: borde(_Pal.primary, 1.6),
+      errorBorder: borde(const Color(0xFFD1557F), 1),
+      focusedErrorBorder: borde(const Color(0xFFD1557F), 1.6),
+      disabledBorder: borde(_Pal.border, 1),
     );
   }
 }
 
-class _FieldLabel extends StatelessWidget {
-  final String text;
+class _Etiqueta extends StatelessWidget {
+  final String texto;
 
-  const _FieldLabel(this.text);
+  const _Etiqueta(this.texto);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.xs),
+      padding: const EdgeInsets.only(left: 6),
       child: Text(
-        text,
+        texto,
         style: GoogleFonts.inter(
-          fontSize: 15,
+          fontSize: 15.5,
           fontWeight: FontWeight.w700,
-          color: AppColors.ink,
+          color: _Pal.ink,
         ),
       ),
     );
   }
 }
 
-/// Botón principal con degradado violeta y flecha.
-class _PrimaryButton extends StatelessWidget {
+/// Botón de entrar: píldora con degradado violeta y flecha.
+class _BotonPrincipal extends StatelessWidget {
   final String label;
   final bool loading;
   final VoidCallback? onPressed;
 
-  const _PrimaryButton({
+  const _BotonPrincipal({
     super.key,
     required this.label,
     required this.loading,
@@ -447,57 +399,69 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
+    final activo = onPressed != null;
 
     return Opacity(
-      opacity: enabled ? 1 : 0.7,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+      opacity: activo ? 1 : 0.65,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.full),
-          onTap: onPressed,
-          child: Ink(
-            height: 58,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              gradient: const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [AppColors.sageDeep, AppColors.sage, AppColors.sageMid],
+          boxShadow: activo
+              ? [
+                  BoxShadow(
+                    color: _Pal.primaryDark.withValues(alpha: 0.34),
+                    blurRadius: 22,
+                    offset: const Offset(0, 10),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            onTap: onPressed,
+            child: Ink(
+              height: 58,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadii.full),
+                gradient: const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [_Pal.lilac, _Pal.primary, _Pal.primaryDark],
+                  stops: [0, 0.45, 1],
+                ),
               ),
-              boxShadow: enabled ? AppShadows.glow(AppColors.sage) : null,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (loading)
-                  const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
-                else ...[
-                  Text(
-                    label,
-                    style: GoogleFonts.inter(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const Positioned(
-                    right: AppSpacing.xl,
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 21,
-                    ),
-                  ),
-                ],
-              ],
+              child: Center(
+                child: loading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label,
+                            style: GoogleFonts.inter(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 21,
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),
@@ -506,14 +470,10 @@ class _PrimaryButton extends StatelessWidget {
   }
 }
 
-
-/// Botón blanco para entrar con un proveedor externo.
-///
-
-class _RegisterRow extends StatelessWidget {
+class _PieCrearCuenta extends StatelessWidget {
   final VoidCallback? onPressed;
 
-  const _RegisterRow({required this.onPressed});
+  const _PieCrearCuenta({required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -523,21 +483,21 @@ class _RegisterRow extends StatelessWidget {
       children: [
         Text(
           '¿No tienes una cuenta?',
-          style: GoogleFonts.inter(fontSize: 15, color: AppColors.inkSoft),
+          style: GoogleFonts.inter(fontSize: 15, color: _Pal.inkSoft),
         ),
         TextButton(
           key: const Key('login_to_register_button'),
           onPressed: onPressed,
           style: TextButton.styleFrom(
             minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
           ),
           child: Text(
             'Crear cuenta',
             style: GoogleFonts.inter(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.sage,
+              color: _Pal.primaryDark,
             ),
           ),
         ),
@@ -546,34 +506,35 @@ class _RegisterRow extends StatelessWidget {
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
+class _AvisoError extends StatelessWidget {
   final String message;
 
-  const _ErrorBanner({required this.message});
+  const _AvisoError({required this.message});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.blushContainer,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+        color: const Color(0xFFFDE8F0),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD1557F).withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.error),
-          const SizedBox(width: AppSpacing.md),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: Color(0xFFC14B74),
+            size: 22,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
               style: GoogleFonts.inter(
                 fontSize: 14.5,
                 height: 1.4,
-                color: AppColors.error,
+                color: const Color(0xFFA33D61),
               ),
             ),
           ),
