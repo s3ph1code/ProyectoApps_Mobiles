@@ -146,7 +146,9 @@ void _registerAuth() {
   sl.registerLazySingleton(() => SendPasswordReset(sl()));
 
   sl.registerFactory(() => LoginBloc(signIn: sl(), signInWithProvider: sl()));
-  sl.registerFactory(() => RegisterBloc(signUp: sl()));
+  sl.registerFactory(
+    () => RegisterBloc(signUp: sl(), signInWithProvider: sl()),
+  );
   sl.registerFactory(() => ForgotPasswordBloc(sendPasswordReset: sl()));
 }
 

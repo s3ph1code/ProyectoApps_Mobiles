@@ -9,6 +9,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/social_provider.dart';
+import '../widgets/social_auth_buttons.dart';
 import '../bloc/login_bloc.dart';
 import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
@@ -124,42 +125,12 @@ class _LoginPageState extends State<LoginPage> {
                                         context.go(AppRoutes.forgotPassword),
                                   ),
                                   const SizedBox(height: AppSpacing.xxl),
-                                  const _OrDivider(),
-                                  const SizedBox(height: AppSpacing.lg),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _SocialButton(
-                                          key: const Key('login_google_button'),
-                                          provider: SocialProvider.google,
-                                          asset: 'assets/brands/google.png',
-                                          fallbackIcon:
-                                              Icons.g_mobiledata_rounded,
-                                          onPressed: isLoading
-                                              ? null
-                                              : () => _continueWith(
-                                                  SocialProvider.google,
-                                                ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.md),
-                                      Expanded(
-                                        child: _SocialButton(
-                                          key: const Key(
-                                            'login_facebook_button',
-                                          ),
-                                          provider: SocialProvider.facebook,
-                                          asset: 'assets/brands/facebook.png',
-                                          fallbackIcon: Icons.facebook_rounded,
-                                          onPressed: isLoading
-                                              ? null
-                                              : () => _continueWith(
-                                                  SocialProvider.facebook,
-                                                ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                  const OrDivider(),
+                            const SizedBox(height: AppSpacing.lg),
+                            SocialAuthButtons(
+                              keyPrefix: 'login',
+                              onSelected: isLoading ? null : _continueWith,
+                            ),
                                   const SizedBox(height: AppSpacing.xl),
                                   _RegisterRow(
                                     onPressed: isLoading
@@ -535,91 +506,9 @@ class _PrimaryButton extends StatelessWidget {
   }
 }
 
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: Divider(color: AppColors.line, height: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Text(
-            'O continúa con',
-            style: GoogleFonts.inter(fontSize: 14, color: AppColors.inkSoft),
-          ),
-        ),
-        const Expanded(child: Divider(color: AppColors.line, height: 1)),
-      ],
-    );
-  }
-}
 
 /// Botón blanco para entrar con un proveedor externo.
 ///
-/// El logotipo sale de [asset]. Las guías de identidad de Google y de Meta
-/// exigen usar sus archivos originales, así que no se dibuja aquí: mientras el
-/// archivo no esté en `assets/brands/`, se muestra un icono neutro.
-class _SocialButton extends StatelessWidget {
-  final SocialProvider provider;
-  final String asset;
-  final IconData fallbackIcon;
-  final VoidCallback? onPressed;
-
-  const _SocialButton({
-    super.key,
-    required this.provider,
-    required this.asset,
-    required this.fallbackIcon,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.full),
-        boxShadow: AppShadows.soft,
-      ),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.full),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.full),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 56,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset(
-                  asset,
-                  width: 24,
-                  height: 24,
-                  errorBuilder: (_, _, _) =>
-                      Icon(fallbackIcon, size: 24, color: AppColors.inkSoft),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    provider.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _RegisterRow extends StatelessWidget {
   final VoidCallback? onPressed;
