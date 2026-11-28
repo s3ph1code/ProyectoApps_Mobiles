@@ -69,7 +69,10 @@ void main() {
 
       await tester.pumpWidget(buildTestablePage(bloc));
 
-      expect(find.text('Bienvenida a Doulapp'), findsOneWidget);
+      expect(
+        find.text('Bienvenida a Doulapp', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Iniciar sesión'), findsOneWidget);
 
       await tester.enterText(
@@ -81,6 +84,9 @@ void main() {
         'password123',
       );
 
+      await tester.ensureVisible(
+        find.byKey(const Key('login_submit_button')),
+      );
       await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pump();
 
@@ -151,6 +157,9 @@ void main() {
     when(() => bloc.state).thenReturn(const LoginInitial());
 
     await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.ensureVisible(
+      find.byKey(const Key('login_to_forgot_button')),
+    );
     await tester.tap(find.byKey(const Key('login_to_forgot_button')));
     await tester.pumpAndSettle();
 
