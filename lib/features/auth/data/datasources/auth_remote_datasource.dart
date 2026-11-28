@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/config/supabase_config.dart';
@@ -94,10 +95,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return _guard(() async {
       // Solo abre el flujo OAuth en el navegador; la sesión regresa por el
       // deep link y la recoge `authStateChanges`.
+      // En móvil la sesión vuelve por el deep link; en web, a la propia
+      // página, así que ahí se deja que Supabase use la URL actual.
       await _auth.signInWithOAuth(
         _mapProvider(provider),
-        redirectTo: SupabaseConfig.oauthRedirect,
-        authScreenLaunchMode: supabase.LaunchMode.externalApplication,
+        redirectTo: kIsWeb ? null : SupabaseConfig.oauthRedirect,
+        authScreenLaunchMode: kIsWeb
+            ? supabase.LaunchMode.platformDefault
+            : supabase.LaunchMode.externalApplication,
       );
     });
   }
