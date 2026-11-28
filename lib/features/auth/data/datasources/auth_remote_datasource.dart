@@ -96,10 +96,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // Solo abre el flujo OAuth en el navegador; la sesión regresa por el
       // deep link y la recoge `authStateChanges`.
       // En móvil la sesión vuelve por el deep link; en web, a la propia
-      // página, así que ahí se deja que Supabase use la URL actual.
+      // página. Hay que pasarla explícitamente: sin `redirectTo` Supabase
+      // usa la Site URL del proyecto, no la página desde la que se abrió.
       await _auth.signInWithOAuth(
         _mapProvider(provider),
-        redirectTo: kIsWeb ? null : SupabaseConfig.oauthRedirect,
+        redirectTo: kIsWeb
+            ? '${Uri.base.origin}/'
+            : SupabaseConfig.oauthRedirect,
         authScreenLaunchMode: kIsWeb
             ? supabase.LaunchMode.platformDefault
             : supabase.LaunchMode.externalApplication,
