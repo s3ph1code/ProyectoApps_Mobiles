@@ -127,9 +127,8 @@ class AppRoutes {
   static String postDetailPath(String id) => '/community/posts/$id';
 
   /// A dónde llega la usuaria después de iniciar sesión o terminar el
-  /// onboarding. En el Sprint 1 es el resumen del perfil; cambiar a [home]
-  /// basta para que la entrada sea el inicio.
-  static const postAuth = profile;
+  /// onboarding: la pantalla de inicio.
+  static const postAuth = home;
 }
 
 class AppRouter {
@@ -172,6 +171,9 @@ class AppRouter {
               location: state.matchedLocation,
             ),
       routes: [
+        // La raíz no es una pantalla: llega, por ejemplo, al volver de Google
+        // en web (`/?code=…`). La portada decide a dónde seguir.
+        GoRoute(path: '/', redirect: (_, _) => AppRoutes.splash),
         GoRoute(
           path: AppRoutes.splash,
           builder: (context, state) => SplashPage(
@@ -561,10 +563,18 @@ class AppRouter {
     final isPublic = _publicRoutes.contains(location);
 
     if (!isAuthenticated && !isPublic) return AppRoutes.login;
-    if (isAuthenticated && location == AppRoutes.login) {
-      return AppRoutes.postAuth;
-    }
-    return null;
+    if (!isAuthenticated) return null;
+
+    // Con sesión no tiene sentido quedarse en las pantallas de acceso. Eso
+    // pasa al volver de Google: la sesión llega mientras sigue abierta la
+    // pantalla desde la que se pidió.
+    return switch (location) {
+      AppRoutes.login || AppRoutes.forgotPassword => AppRoutes.postAuth,
+      // Quien acaba de crear su cuenta (con correo o con Google desde
+      // «Crear cuenta») pasa por la bienvenida.
+      AppRoutes.register => AppRoutes.onboarding,
+      _ => null,
+    };
   }
 
   static final GoRouter router = createRouter(
