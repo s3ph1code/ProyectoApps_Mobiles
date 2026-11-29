@@ -65,14 +65,20 @@ flutter run
    tablas de comunidad, moderación y notificaciones, sus políticas de RLS, la
    vista `post_feed`, la función `create_post` y las categorías de la
    comunidad. Se puede ejecutar más de una vez.
-6. Crear las cuentas de demostración desde la app y ejecutar
+6. Ejecutar
+   [`supabase/migrations/0005_comment_length.sql`](supabase/migrations/0005_comment_length.sql)
+   (límite de 1000 caracteres en los comentarios) y
+   [`supabase/migrations/0006_post_feed_my_reaction.sql`](supabase/migrations/0006_post_feed_my_reaction.sql)
+   (agrega `my_reaction` a la vista `post_feed`). Las dos se pueden ejecutar
+   más de una vez.
+7. Crear las cuentas de demostración desde la app y ejecutar
    [`supabase/seed_demo_roles.sql`](supabase/seed_demo_roles.sql) (ver
    [Roles](#roles)). Después, si se quieren publicaciones de ejemplo,
    [`supabase/seed_demo_community.sql`](supabase/seed_demo_community.sql), que
    reparte seis publicaciones con comentarios entre las tres cuentas más
    antiguas.
-7. En **Authentication → Providers**, dejar *Email* habilitado.
-8. Para probar el registro sin revisar el correo, desactivar **Confirm email**
+8. En **Authentication → Providers**, dejar *Email* habilitado.
+9. Para probar el registro sin revisar el correo, desactivar **Confirm email**
    en **Authentication → Sign In / Providers → Email**. Si se deja activo, el
    inicio de sesión responderá «Falta confirmar tu correo» hasta que la usuaria
    abra el enlace.
@@ -80,7 +86,8 @@ flutter run
 [`supabase/schema.sql`](supabase/schema.sql) contiene el esquema completo de la
 app (25 tablas en 5 módulos). Las migraciones de `supabase/migrations` se aplican
 en orden: identidad (0001), microdescansos y bienestar (0002), fotos de perfil
-(0003) y comunidad, moderación y notificaciones (0004).
+(0003), comunidad, moderación y notificaciones (0004), largo de los
+comentarios (0005) y mi reacción en el feed (0006).
 
 La identidad la gestiona **Supabase Auth**: no hay tablas de contraseñas ni de
 identidades de proveedor. `public.profiles` cuelga de `auth.users` y comparte su
@@ -145,7 +152,9 @@ redirige: sin sesión solo se ven las rutas públicas; con sesión, entrar a
 | `/activities/saved` | privado | Actividades favoritas guardadas |
 | `/community` | privado | Comunidad de madres: publicaciones filtrables por categoría |
 | `/community/new` | privado | Crear una nueva publicación en la comunidad |
-| `/community/posts/:id` | privado | Detalle de una publicación y sus comentarios |
+| `/community/posts/:id` | privado | Detalle de una publicación, sus comentarios y respuestas |
+| `/community/saved` | privado | Publicaciones guardadas |
+| `/community/topics` | privado | «Mis temas»: seguir o dejar de seguir categorías |
 | `/profile` | privado | Resumen del perfil: nombre, rol, correo, privacidad y cierre de sesión |
 | `/profile/edit` | privado | Editar nombre, bio y foto de perfil |
 | `/profile/notifications` | privado | Preferencias de recordatorios y notificaciones |
@@ -198,6 +207,30 @@ La barra inferior tiene cuatro pestañas: Inicio, Para mí, Apoyo y Perfil.
    caracteres). Al pulsar **Publicar** se vuelve a la comunidad y la
    publicación aparece de primera. Sin texto o sin categoría, la app explica qué
    falta y no publica.
+
+#### 3. Comunidad: participar (Sprint 3)
+1. **Comentar y responder:** En el detalle de una publicación
+   (`/community/posts/:id`), escribir en el cuadro de abajo y enviar. El
+   comentario aparece al instante. **Responder** en un comentario deja la
+   respuesta agrupada bajo él (un solo nivel: responder a una respuesta cuelga
+   del comentario original). Si el envío falla, el texto se queda escrito para
+   reintentar. Máximo 1000 caracteres.
+2. **Reaccionar:** En el feed y en el detalle, las tres reacciones son **Te
+   apoyo**, **Gracias** y **Me pasa igual**. Tocar una la deja puesta; tocarla
+   de nuevo la quita; elegir otra reemplaza la anterior sin mover el total. Si
+   el servidor la rechaza, el contador vuelve atrás con un aviso.
+3. **Guardar publicaciones:** El marcador de cada publicación la guarda o la
+   quita de guardadas. El icono de guardadas de la barra de **Comunidad** abre
+   `/community/saved`, con solo las propias; quitar una la saca de la lista al
+   instante.
+4. **Seguir temas:** El icono de ajustes de la barra de **Comunidad** abre
+   `/community/topics`, donde se siguen o se dejan de seguir las categorías.
+   Después, el chip **Mis temas** del feed muestra solo las publicaciones de
+   esos temas; sin ningún tema seguido, el chip lleva a elegirlos.
+5. **Compartir:** El icono de compartir de una publicación ofrece **Copiar
+   enlace** o **Compartir por WhatsApp**, y queda registrado en `post_shares`
+   con su canal. Se comparte el enlace, no el texto: quien lo reciba necesita
+   Doulapp y una sesión para leerlo.
 
 Para que la comunidad tenga contenido desde el primer momento, ejecutar
 `0004_community_moderation.sql` y luego `seed_demo_community.sql` (ver
