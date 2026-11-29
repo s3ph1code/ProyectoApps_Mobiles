@@ -36,10 +36,7 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
     );
   }
 
-  void _onReplyStarted(
-    CommentReplyStarted event,
-    Emitter<CommentsState> emit,
-  ) {
+  void _onReplyStarted(CommentReplyStarted event, Emitter<CommentsState> emit) {
     final current = state;
     if (current is! CommentsLoaded) return;
 
@@ -83,9 +80,8 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
     result.fold(
       // El texto lo conserva la pantalla: aquí solo se cuenta qué pasó, con el
       // destinatario intacto para que reintentar envíe lo mismo.
-      (failure) => emit(
-        current.copyWith(isSending: false, sendError: failure.message),
-      ),
+      (failure) =>
+          emit(current.copyWith(isSending: false, sendError: failure.message)),
       (comment) => emit(
         current.copyWith(
           comments: GetPostComments.threadComments([

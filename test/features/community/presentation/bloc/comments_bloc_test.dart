@@ -36,9 +36,7 @@ void main() {
   }
 
   setUpAll(() {
-    registerFallbackValue(
-      const AddCommentParams(postId: 'p0', body: 'x'),
-    );
+    registerFallbackValue(const AddCommentParams(postId: 'p0', body: 'x'));
   });
 
   setUp(() {
@@ -80,17 +78,12 @@ void main() {
     blocTest<CommentsBloc, CommentsState>(
       'envía el comentario y lo agrega a la conversación',
       build: build,
-      setUp: () => when(() => addComment(any())).thenAnswer(
-        (_) async => Right(nuevo),
-      ),
+      setUp: () =>
+          when(() => addComment(any())).thenAnswer((_) async => Right(nuevo)),
       seed: () => CommentsLoaded(postId: 'p0', comments: loadedComments),
       act: (bloc) => bloc.add(const CommentSubmitted('Gracias por contarlo')),
       expect: () => [
-        CommentsLoaded(
-          postId: 'p0',
-          comments: loadedComments,
-          isSending: true,
-        ),
+        CommentsLoaded(postId: 'p0', comments: loadedComments, isSending: true),
         CommentsLoaded(postId: 'p0', comments: [root, reply, nuevo]),
       ],
       verify: (_) => verify(
@@ -213,23 +206,25 @@ void main() {
       await bloc.close();
     });
 
-    test('se puede cancelar la respuesta y volver a comentar la publicación',
-        () async {
-      final bloc = await loaded();
+    test(
+      'se puede cancelar la respuesta y volver a comentar la publicación',
+      () async {
+        final bloc = await loaded();
 
-      bloc.add(CommentReplyStarted(root));
-      await bloc.stream.firstWhere(
-        (s) => s is CommentsLoaded && s.replyingTo != null,
-      );
+        bloc.add(CommentReplyStarted(root));
+        await bloc.stream.firstWhere(
+          (s) => s is CommentsLoaded && s.replyingTo != null,
+        );
 
-      bloc.add(const CommentReplyCancelled());
-      final state = await bloc.stream.firstWhere(
-        (s) => s is CommentsLoaded && s.replyingTo == null,
-      );
+        bloc.add(const CommentReplyCancelled());
+        final state = await bloc.stream.firstWhere(
+          (s) => s is CommentsLoaded && s.replyingTo == null,
+        );
 
-      expect((state as CommentsLoaded).replyingTo, isNull);
-      await bloc.close();
-    });
+        expect((state as CommentsLoaded).replyingTo, isNull);
+        await bloc.close();
+      },
+    );
   });
 
   blocTest<CommentsBloc, CommentsState>(
@@ -241,9 +236,7 @@ void main() {
       sendError: 'No se pudo enviar.',
     ),
     act: (bloc) => bloc.add(const CommentSendErrorDismissed()),
-    expect: () => [
-      CommentsLoaded(postId: 'p0', comments: loadedComments),
-    ],
+    expect: () => [CommentsLoaded(postId: 'p0', comments: loadedComments)],
   );
 
   test(
@@ -254,9 +247,7 @@ void main() {
       when(
         () => getPostComments(const GetPostCommentsParams(postId: 'p0')),
       ).thenAnswer((_) async => Right(<PostComment>[root, otro]));
-      when(
-        () => addComment(any()),
-      ).thenAnswer((_) async => Right(respuesta));
+      when(() => addComment(any())).thenAnswer((_) async => Right(respuesta));
 
       final bloc = await loaded();
       bloc.add(CommentReplyStarted(root));
