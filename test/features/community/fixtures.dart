@@ -3,6 +3,7 @@ import 'package:doulapp/features/community/domain/entities/post.dart';
 import 'package:doulapp/features/community/domain/entities/post_comment.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 
 const emotions = CommunityCategory(
   id: 'cat-1',
@@ -24,6 +25,7 @@ Post makePost(
   List<CommunityCategory> categories = const [emotions],
   int reactions = 3,
   int comments = 2,
+  ReactionType? myReaction,
   DateTime? createdAt,
 }) {
   return Post(
@@ -37,6 +39,7 @@ Post makePost(
     categories: categories,
     reactionCount: reactions,
     commentCount: comments,
+    myReaction: myReaction,
   );
 }
 
