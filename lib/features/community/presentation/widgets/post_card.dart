@@ -32,6 +32,9 @@ class PostCard extends StatelessWidget {
   /// el árbol.
   final bool showShareButton;
 
+  /// Menú «⋯» de la esquina (por ejemplo, bloquear a la autora). Opcional.
+  final Widget? menu;
+
   const PostCard({
     super.key,
     required this.post,
@@ -41,6 +44,7 @@ class PostCard extends StatelessWidget {
     this.showReactions = false,
     this.showSaveButton = false,
     this.showShareButton = false,
+    this.menu,
   });
 
   @override
@@ -77,6 +81,7 @@ class PostCard extends StatelessWidget {
             _Pill(label: post.type.label, strong: true),
             if (showShareButton) SharePostButton(post: post),
             if (showSaveButton) SavePostButton(post: post),
+            if (menu != null) menu!,
           ],
         ),
         const SizedBox(height: 12),

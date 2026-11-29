@@ -20,7 +20,10 @@ import '../widgets/share_notice_listener.dart';
 class PostDetailPage extends StatelessWidget {
   final String postId;
 
-  const PostDetailPage({super.key, required this.postId});
+  /// Arma el menú «⋯» de la publicación; `null` no lo muestra.
+  final Widget? Function(BuildContext context, Post post)? postMenuBuilder;
+
+  const PostDetailPage({super.key, required this.postId, this.postMenuBuilder});
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +52,7 @@ class PostDetailPage extends StatelessWidget {
                 PostDetailLoaded(:final post) => _PostWithComments(
                   postId: postId,
                   post: post,
+                  menu: postMenuBuilder?.call(context, post),
                 ),
               },
             ),
@@ -62,8 +66,13 @@ class PostDetailPage extends StatelessWidget {
 class _PostWithComments extends StatelessWidget {
   final String postId;
   final Post post;
+  final Widget? menu;
 
-  const _PostWithComments({required this.postId, required this.post});
+  const _PostWithComments({
+    required this.postId,
+    required this.post,
+    this.menu,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +106,7 @@ class _PostWithComments extends StatelessWidget {
                     showSaveButton: true,
                     showShareButton: true,
                     commentCount: loaded?.comments.length,
+                    menu: menu,
                   ),
                   const SizedBox(height: 24),
                   _CommentsSection(postId: postId, state: state),
