@@ -22,6 +22,17 @@ class FeedCategorySelected extends FeedEvent {
   List<Object?> get props => [categoryId];
 }
 
+/// Filtra por los temas que sigue la usuaria. Los ids llegan en el evento
+/// porque quien los sabe es `TopicsBloc`, no el feed.
+class FeedMyTopicsSelected extends FeedEvent {
+  final List<String> categoryIds;
+
+  const FeedMyTopicsSelected(this.categoryIds);
+
+  @override
+  List<Object?> get props => [categoryIds];
+}
+
 /// La usuaria llegó al final de la lista.
 class FeedNextPageRequested extends FeedEvent {
   const FeedNextPageRequested();

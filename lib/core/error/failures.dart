@@ -122,7 +122,14 @@ class EmptyCommentBodyFailure extends Failure {
 
 class CommentBodyTooLongFailure extends Failure {
   const CommentBodyTooLongFailure()
-    : super('El comentario puede tener hasta 1000 caracteres. Acórtalo un poco.');
+    : super(
+        'El comentario puede tener hasta 1000 caracteres. Acórtalo un poco.',
+      );
+}
+
+class TopicNotFoundFailure extends Failure {
+  const TopicNotFoundFailure()
+    : super('Ese tema ya no está disponible. Elige otro de la lista.');
 }
 
 class UnauthenticatedFailure extends Failure {
