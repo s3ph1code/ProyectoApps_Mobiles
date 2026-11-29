@@ -80,6 +80,21 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
+  Future<Either<Failure, List<Post>>> getSavedPosts() {
+    return _guard(remoteDataSource.fetchSavedPosts);
+  }
+
+  @override
+  Future<Either<Failure, void>> savePost(String postId) {
+    return _guard(() => remoteDataSource.insertSavedPost(postId));
+  }
+
+  @override
+  Future<Either<Failure, void>> unsavePost(String postId) {
+    return _guard(() => remoteDataSource.deleteSavedPost(postId));
+  }
+
+  @override
   Future<Either<Failure, Post>> createPost({
     required PostType type,
     required String body,

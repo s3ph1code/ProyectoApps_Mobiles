@@ -182,4 +182,33 @@ void main() {
 
     expect(result, const Left(NetworkFailure()));
   });
+
+  test('getSavedPosts devuelve las guardadas', () async {
+    when(() => dataSource.fetchSavedPosts()).thenAnswer((_) async => [model]);
+
+    final result = await repository.getSavedPosts();
+
+    expect(result.getOrElse(() => []), [model]);
+  });
+
+  test('savePost y unsavePost pasan el id al datasource', () async {
+    when(() => dataSource.insertSavedPost('p1')).thenAnswer((_) async {});
+    when(() => dataSource.deleteSavedPost('p1')).thenAnswer((_) async {});
+
+    expect((await repository.savePost('p1')).isRight(), isTrue);
+    expect((await repository.unsavePost('p1')).isRight(), isTrue);
+
+    verify(() => dataSource.insertSavedPost('p1')).called(1);
+    verify(() => dataSource.deleteSavedPost('p1')).called(1);
+  });
+
+  test('getSavedPosts sin sesión → UnauthenticatedFailure', () async {
+    when(
+      () => dataSource.fetchSavedPosts(),
+    ).thenThrow(const UnauthenticatedException());
+
+    final result = await repository.getSavedPosts();
+
+    expect(result, const Left(UnauthenticatedFailure()));
+  });
 }

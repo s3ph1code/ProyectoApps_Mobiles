@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 void main() {
   late http.Request? lastRequest;
+  late List<http.Request> requests;
   late CommunityRemoteDataSourceImpl dataSource;
 
   void useResponse(Object body, {int status = 200}) {
@@ -21,9 +22,31 @@ void main() {
       'public-key',
       httpClient: MockClient((request) async {
         lastRequest = request;
+        requests.add(request);
         return http.Response(
           jsonEncode(body),
           status,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    dataSource = CommunityRemoteDataSourceImpl(client: client);
+  }
+
+  /// Respuestas distintas según la tabla que se consulte: `fetchSavedPosts`
+  /// pide primero los ids y después las publicaciones.
+  void useResponsesByTable(Map<String, Object> byTable) {
+    final client = supabase.SupabaseClient(
+      'http://localhost:54321',
+      'public-key',
+      httpClient: MockClient((request) async {
+        lastRequest = request;
+        requests.add(request);
+        final table = request.url.pathSegments.last;
+        return http.Response(
+          jsonEncode(byTable[table] ?? []),
+          200,
           request: request,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -76,7 +99,10 @@ void main() {
     'author': {'display_name': 'Bea'},
   };
 
-  setUp(() => lastRequest = null);
+  setUp(() {
+    lastRequest = null;
+    requests = [];
+  });
 
   group('fetchCategories', () {
     test('pide solo las activas, por nombre', () async {
@@ -377,5 +403,101 @@ void main() {
     final posts = await dataSource.fetchPosts(offset: 0, limit: 20);
 
     expect(posts.single.myReaction, isNull);
+  });
+
+  group('guardadas', () {
+    test(
+      'pide los ids guardados y después sus publicaciones, en orden',
+      () async {
+        useResponsesByTable({
+          'saved_posts': [
+            {'post_id': 'p2', 'created_at': '2026-11-12T10:00:00+00:00'},
+            {'post_id': 'p1', 'created_at': '2026-11-10T10:00:00+00:00'},
+          ],
+          // El servidor puede devolverlas en cualquier orden.
+          'post_feed': [feedRow('p1'), feedRow('p2')],
+        });
+        await signIn();
+
+        final posts = await dataSource.fetchSavedPosts();
+
+        final saved = requests.first;
+        expect(saved.url.path, '/rest/v1/saved_posts');
+        expect(saved.url.queryParameters['user_id'], 'eq.user-1');
+        expect(saved.url.queryParameters['order'], contains('created_at.desc'));
+
+        final feed = requests.last;
+        expect(feed.url.path, '/rest/v1/post_feed');
+        expect(feed.url.queryParameters['status'], 'eq.published');
+        expect(feed.url.queryParameters['id'], contains('p1'));
+
+        // Se devuelven en el orden en que se guardaron, no en el del servidor.
+        expect(posts.map((p) => p.id), ['p2', 'p1']);
+      },
+    );
+
+    test('sin guardadas no consulta el feed', () async {
+      useResponsesByTable({'saved_posts': []});
+      await signIn();
+
+      final posts = await dataSource.fetchSavedPosts();
+
+      expect(posts, isEmpty);
+      expect(requests.length, 1);
+    });
+
+    test('una guardada que ya no está publicada no se devuelve', () async {
+      useResponsesByTable({
+        'saved_posts': [
+          {'post_id': 'p1', 'created_at': '2026-11-10T10:00:00+00:00'},
+          {'post_id': 'oculta', 'created_at': '2026-11-09T10:00:00+00:00'},
+        ],
+        'post_feed': [feedRow('p1')],
+      });
+      await signIn();
+
+      final posts = await dataSource.fetchSavedPosts();
+
+      expect(posts.map((p) => p.id), ['p1']);
+    });
+
+    test('insertSavedPost guarda la publicación de la usuaria', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.insertSavedPost('p1');
+
+      expect(lastRequest!.method, 'POST');
+      expect(lastRequest!.url.path, '/rest/v1/saved_posts');
+      expect(jsonDecode(lastRequest!.body), {
+        'user_id': 'user-1',
+        'post_id': 'p1',
+      });
+    });
+
+    test('deleteSavedPost borra solo la de la usuaria', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.deleteSavedPost('p1');
+
+      expect(lastRequest!.method, 'DELETE');
+      expect(lastRequest!.url.queryParameters['user_id'], 'eq.user-1');
+      expect(lastRequest!.url.queryParameters['post_id'], 'eq.p1');
+    });
+
+    test('sin sesión no llama al servidor', () async {
+      useResponse([]);
+
+      await expectLater(
+        dataSource.fetchSavedPosts(),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      await expectLater(
+        dataSource.insertSavedPost('p1'),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      expect(lastRequest, isNull);
+    });
   });
 }
