@@ -23,6 +23,8 @@ import '../../features/auth/presentation/bloc/register_bloc.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/community/presentation/bloc/comments_bloc.dart';
+import '../../features/community/presentation/bloc/comments_event.dart';
 import '../../features/community/presentation/bloc/create_post_bloc.dart';
 import '../../features/community/presentation/bloc/create_post_event.dart';
 import '../../features/community/presentation/bloc/feed_bloc.dart';
@@ -234,9 +236,17 @@ class AppRouter {
           path: AppRoutes.postDetail,
           builder: (context, state) {
             final postId = state.pathParameters['id'] ?? '';
-            return BlocProvider(
-              create: (_) =>
-                  sl<PostDetailBloc>()..add(PostDetailRequested(postId)),
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(
+                  create: (_) =>
+                      sl<PostDetailBloc>()..add(PostDetailRequested(postId)),
+                ),
+                BlocProvider(
+                  create: (_) =>
+                      sl<CommentsBloc>()..add(CommentsRequested(postId)),
+                ),
+              ],
               child: PostDetailPage(postId: postId),
             );
           },

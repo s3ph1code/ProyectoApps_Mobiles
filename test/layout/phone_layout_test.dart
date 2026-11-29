@@ -38,6 +38,9 @@ import 'package:doulapp/features/community/domain/entities/post.dart';
 import 'package:doulapp/features/community/domain/entities/post_comment.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_state.dart';
@@ -146,6 +149,9 @@ class MockFeedBloc extends MockBloc<FeedEvent, FeedState> implements FeedBloc {}
 
 class MockPostDetailBloc extends MockBloc<PostDetailEvent, PostDetailState>
     implements PostDetailBloc {}
+
+class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
+    implements CommentsBloc {}
 
 class MockCreatePostBloc extends MockBloc<CreatePostEvent, CreatePostState>
     implements CreatePostBloc {}
@@ -579,36 +585,71 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('detalle de publicación (390×844)', (tester) async {
+    /// Detalle con la conversación cargada; [replyingTo] ocupa una línea más
+    /// arriba del cuadro de escribir.
+    Future<void> pumpDetail(
+      WidgetTester tester, {
+      PostComment? replyingTo,
+    }) async {
+      final comments = [
+        PostComment(
+          id: 'k1',
+          postId: 'p1',
+          authorId: 'a2',
+          authorName: 'Alejandra Valentina Gómez Restrepo',
+          body: 'Qué bueno que te diste ese espacio.',
+          createdAt: DateTime.utc(2026, 3, 4),
+        ),
+        PostComment(
+          id: 'k2',
+          postId: 'p1',
+          authorId: 'a3',
+          parentCommentId: 'k1',
+          body: 'Igual yo.',
+          createdAt: DateTime.utc(2026, 3, 5),
+        ),
+      ];
+
       final bloc = MockPostDetailBloc();
-      when(() => bloc.state).thenReturn(
-        PostDetailLoaded(
-          post: post,
-          comments: [
-            PostComment(
-              id: 'k1',
-              postId: 'p1',
-              authorId: 'a2',
-              authorName: 'Alejandra Valentina Gómez Restrepo',
-              body: 'Qué bueno que te diste ese espacio.',
-              createdAt: DateTime.utc(2026, 3, 4),
-            ),
-            PostComment(
-              id: 'k2',
-              postId: 'p1',
-              authorId: 'a3',
-              parentCommentId: 'k1',
-              body: 'Igual yo.',
-              createdAt: DateTime.utc(2026, 3, 5),
-            ),
-          ],
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: post));
+      final commentsBloc = MockCommentsBloc();
+      when(() => commentsBloc.state).thenReturn(
+        CommentsLoaded(
+          postId: 'p1',
+          comments: comments,
+          replyingTo: replyingTo,
         ),
       );
+
       await pumpOnPhone(
         tester,
-        BlocProvider<PostDetailBloc>.value(
-          value: bloc,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PostDetailBloc>.value(value: bloc),
+            BlocProvider<CommentsBloc>.value(value: commentsBloc),
+          ],
           child: const PostDetailPage(postId: 'p1'),
+        ),
+      );
+    }
+
+    testWidgets('detalle de publicación (390×844)', (tester) async {
+      await pumpDetail(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('detalle respondiendo a un comentario (390×844)', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        replyingTo: PostComment(
+          id: 'k1',
+          postId: 'p1',
+          authorId: 'a2',
+          authorName: 'Alejandra Valentina Gómez Restrepo',
+          body: 'Qué bueno que te diste ese espacio.',
+          createdAt: DateTime.utc(2026, 3, 4),
         ),
       );
       expect(tester.takeException(), isNull);

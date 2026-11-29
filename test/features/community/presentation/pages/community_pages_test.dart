@@ -1,7 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/router/app_router.dart';
+import 'package:doulapp/features/community/domain/entities/post_comment.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/comments_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_state.dart';
@@ -31,6 +36,9 @@ class MockPostDetailBloc extends MockBloc<PostDetailEvent, PostDetailState>
 class MockCreatePostBloc extends MockBloc<CreatePostEvent, CreatePostState>
     implements CreatePostBloc {}
 
+class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
+    implements CommentsBloc {}
+
 void usePhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -42,6 +50,7 @@ void main() {
     registerFallbackValue(const FeedRequested());
     registerFallbackValue(const PostDetailRequested(''));
     registerFallbackValue(const CreatePostStarted());
+    registerFallbackValue(const CommentsRequested(''));
   });
 
   group('FeedPage', () {
@@ -261,14 +270,35 @@ void main() {
 
   group('PostDetailPage', () {
     late MockPostDetailBloc bloc;
+    late MockCommentsBloc commentsBloc;
 
-    setUp(() => bloc = MockPostDetailBloc());
+    setUp(() {
+      bloc = MockPostDetailBloc();
+      commentsBloc = MockCommentsBloc();
+      when(() => commentsBloc.state).thenReturn(
+        const CommentsLoaded(postId: 'p0', comments: []),
+      );
+    });
 
     Widget build() => MaterialApp(
-      home: BlocProvider<PostDetailBloc>.value(
-        value: bloc,
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider<PostDetailBloc>.value(value: bloc),
+          BlocProvider<CommentsBloc>.value(value: commentsBloc),
+        ],
         child: const PostDetailPage(postId: 'p0'),
       ),
+    );
+
+    /// Comentarios cargados, con una respuesta bajo el primer comentario.
+    CommentsLoaded conversacion({
+      PostComment? replyingTo,
+      bool isSending = false,
+    }) => CommentsLoaded(
+      postId: 'p0',
+      comments: [makeComment('c1'), makeComment('r1', parent: 'c1')],
+      replyingTo: replyingTo,
+      isSending: isSending,
     );
 
     testWidgets(
@@ -276,15 +306,10 @@ void main() {
       (tester) async {
         usePhone(tester);
         final longBody = 'Una línea larga. ' * 10;
-        when(() => bloc.state).thenReturn(
-          PostDetailLoaded(
-            post: makePost('p0', body: longBody),
-            comments: [
-              makeComment('c1'),
-              makeComment('r1', parent: 'c1'),
-            ],
-          ),
-        );
+        when(
+          () => bloc.state,
+        ).thenReturn(PostDetailLoaded(post: makePost('p0', body: longBody)));
+        when(() => commentsBloc.state).thenReturn(conversacion());
 
         await tester.pumpWidget(build());
 
@@ -300,15 +325,180 @@ void main() {
       },
     );
 
+    testWidgets('el contador de comentarios sigue a los que se están viendo', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0', comments: 99)));
+      when(() => commentsBloc.state).thenReturn(conversacion());
+
+      await tester.pumpWidget(build());
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('post_comments_p0')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('sin comentarios lo dice', (tester) async {
       usePhone(tester);
-      when(() => bloc.state).thenReturn(
-        PostDetailLoaded(post: makePost('p0', comments: 0), comments: const []),
-      );
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0', comments: 0)));
 
       await tester.pumpWidget(build());
 
       expect(find.byKey(const Key('post_detail_no_comments')), findsOneWidget);
+    });
+
+    testWidgets('escribir y enviar manda el comentario', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => commentsBloc.state).thenReturn(conversacion());
+
+      await tester.pumpWidget(build());
+      await tester.enterText(
+        find.byKey(const Key('comment_field')),
+        '  Te acompaño.  ',
+      );
+      await tester.tap(find.byKey(const Key('comment_send')));
+
+      verify(
+        () => commentsBloc.add(const CommentSubmitted('Te acompaño.')),
+      ).called(1);
+    });
+
+    testWidgets('un comentario en blanco no se envía', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => commentsBloc.state).thenReturn(conversacion());
+
+      await tester.pumpWidget(build());
+      await tester.enterText(find.byKey(const Key('comment_field')), '   ');
+      await tester.tap(find.byKey(const Key('comment_send')));
+
+      verifyNever(() => commentsBloc.add(any(that: isA<CommentSubmitted>())));
+    });
+
+    testWidgets('«Responder» solo está en los comentarios originales', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => commentsBloc.state).thenReturn(conversacion());
+
+      await tester.pumpWidget(build());
+
+      expect(find.byKey(const Key('comment_reply_c1')), findsOneWidget);
+      expect(find.byKey(const Key('comment_reply_r1')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('comment_reply_c1')));
+
+      verify(
+        () => commentsBloc.add(CommentReplyStarted(makeComment('c1'))),
+      ).called(1);
+    });
+
+    testWidgets('al responder se ve a quién y se puede cancelar', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(
+        () => commentsBloc.state,
+      ).thenReturn(conversacion(replyingTo: makeComment('c1')));
+
+      await tester.pumpWidget(build());
+
+      expect(find.text('Respondiendo a Bea'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('comment_reply_cancel')));
+
+      verify(
+        () => commentsBloc.add(const CommentReplyCancelled()),
+      ).called(1);
+    });
+
+    testWidgets('mientras envía no se puede enviar otra vez', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(
+        () => commentsBloc.state,
+      ).thenReturn(conversacion(isSending: true));
+
+      await tester.pumpWidget(build());
+
+      expect(find.byKey(const Key('comment_sending')), findsOneWidget);
+      expect(find.byKey(const Key('comment_send')), findsNothing);
+    });
+
+    testWidgets('si el envío falla avisa y conserva el texto escrito', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      whenListen(
+        commentsBloc,
+        Stream.fromIterable([
+          conversacion(),
+          CommentsLoaded(
+            postId: 'p0',
+            comments: conversacion().comments,
+            sendError: const NetworkFailure().message,
+          ),
+        ]),
+        initialState: conversacion(),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.enterText(
+        find.byKey(const Key('comment_field')),
+        'Te acompaño',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+      expect(find.text('Te acompaño'), findsOneWidget);
+      verify(
+        () => commentsBloc.add(const CommentSendErrorDismissed()),
+      ).called(1);
+    });
+
+    testWidgets('si no se pudieron cargar los comentarios deja reintentar', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(
+        () => commentsBloc.state,
+      ).thenReturn(const CommentsFailure('No hay conexión.'));
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('comments_retry')));
+
+      verify(
+        () => commentsBloc.add(const CommentsRequested('p0')),
+      ).called(1);
     });
 
     testWidgets('ante un error permite reintentar', (tester) async {

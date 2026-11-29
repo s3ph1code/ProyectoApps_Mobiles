@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/post_comment.dart';
+import '../../domain/entities/post.dart';
+import '../bloc/comments_bloc.dart';
+import '../bloc/comments_event.dart';
+import '../bloc/comments_state.dart';
 import '../bloc/post_detail_bloc.dart';
 import '../bloc/post_detail_event.dart';
 import '../bloc/post_detail_state.dart';
-import '../utils/community_format.dart';
+import '../widgets/comment_composer.dart';
+import '../widgets/comment_tile.dart';
 import '../widgets/community_message_view.dart';
 import '../widgets/post_card.dart';
 
-/// Una publicación completa con sus comentarios.
+/// Una publicación completa, sus comentarios y el cuadro para participar.
 class PostDetailPage extends StatelessWidget {
   final String postId;
 
@@ -20,6 +24,7 @@ class PostDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Publicación')),
+      // El cuadro de comentar sube con el teclado.
       body: SafeArea(
         child: BlocBuilder<PostDetailBloc, PostDetailState>(
           builder: (context, state) => switch (state) {
@@ -37,33 +42,9 @@ class PostDetailPage extends StatelessWidget {
                 PostDetailRequested(postId),
               ),
             ),
-            PostDetailLoaded(:final post, :final comments) => ListView(
-              key: const Key('post_detail_list'),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              children: [
-                PostCard(post: post, expanded: true),
-                const SizedBox(height: 24),
-                Text(
-                  comments.isEmpty
-                      ? 'Comentarios'
-                      : 'Comentarios (${comments.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                if (comments.isEmpty)
-                  Text(
-                    'Aún no hay comentarios.',
-                    key: const Key('post_detail_no_comments'),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-                  )
-                else
-                  for (final comment in comments) ...[
-                    _CommentTile(comment: comment),
-                    const SizedBox(height: 10),
-                  ],
-              ],
+            PostDetailLoaded(:final post) => _PostWithComments(
+              postId: postId,
+              post: post,
             ),
           },
         ),
@@ -72,55 +53,113 @@ class PostDetailPage extends StatelessWidget {
   }
 }
 
-class _CommentTile extends StatelessWidget {
-  final PostComment comment;
+class _PostWithComments extends StatelessWidget {
+  final String postId;
+  final Post post;
 
-  const _CommentTile({required this.comment});
+  const _PostWithComments({required this.postId, required this.post});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<CommentsBloc, CommentsState>(
+      listenWhen: (previous, current) =>
+          current is CommentsLoaded && current.sendError != null,
+      listener: (context, state) {
+        if (state is! CommentsLoaded) return;
+        final error = state.sendError;
+        if (error == null) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error), duration: const Duration(seconds: 4)),
+        );
+        context.read<CommentsBloc>().add(const CommentSendErrorDismissed());
+      },
+      builder: (context, state) {
+        final loaded = state is CommentsLoaded ? state : null;
+
+        return Column(
+          children: [
+            Expanded(
+              child: ListView(
+                key: const Key('post_detail_list'),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  PostCard(
+                    post: post,
+                    expanded: true,
+                    commentCount: loaded?.comments.length,
+                  ),
+                  const SizedBox(height: 24),
+                  _CommentsSection(postId: postId, state: state),
+                ],
+              ),
+            ),
+            if (loaded != null) const CommentComposer(),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CommentsSection extends StatelessWidget {
+  final String postId;
+  final CommentsState state;
+
+  const _CommentsSection({required this.postId, required this.state});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      key: Key('comment_${comment.id}'),
-      padding: EdgeInsets.only(left: comment.isReply ? 28 : 0),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: comment.isReply
-              ? AppColors.beige.withValues(alpha: 0.45)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.lineSoft),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    authorLabel(comment.authorName),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleSmall,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  formatPostDate(comment.createdAt),
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.inkSoft,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(comment.body, style: textTheme.bodyMedium),
-          ],
-        ),
+    return switch (state) {
+      CommentsLoading() => const Padding(
+        key: Key('comments_loading'),
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
       ),
-    );
+      CommentsFailure(:final message) => CommunityMessageView(
+        key: const Key('comments_error'),
+        icon: Icons.chat_bubble_outline_rounded,
+        title: 'No pudimos cargar los comentarios',
+        message: message,
+        actionLabel: 'Reintentar',
+        actionKey: const Key('comments_retry'),
+        onAction: () =>
+            context.read<CommentsBloc>().add(CommentsRequested(postId)),
+      ),
+      CommentsLoaded(:final comments) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            comments.isEmpty
+                ? 'Comentarios'
+                : 'Comentarios (${comments.length})',
+            style: textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          if (comments.isEmpty)
+            Text(
+              'Aún no hay comentarios. Puedes ser la primera en acompañar.',
+              key: const Key('post_detail_no_comments'),
+              style: textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+            )
+          else
+            for (final comment in comments) ...[
+              CommentTile(
+                comment: comment,
+                // Una sola anidación: solo los comentarios originales se
+                // pueden responder.
+                onReply: comment.isReply
+                    ? null
+                    : () => context.read<CommentsBloc>().add(
+                        CommentReplyStarted(comment),
+                      ),
+              ),
+              const SizedBox(height: 10),
+            ],
+        ],
+      ),
+    };
   }
 }

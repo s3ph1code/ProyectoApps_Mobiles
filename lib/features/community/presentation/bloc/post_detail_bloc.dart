@@ -1,16 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/usecases/get_post_by_id.dart';
-import '../../domain/usecases/get_post_comments.dart';
 import 'post_detail_event.dart';
 import 'post_detail_state.dart';
 
-/// Detalle de una publicación con sus comentarios.
+/// La publicación del detalle. Sus comentarios los lleva `CommentsBloc`.
 class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
   final GetPostById getPostById;
-  final GetPostComments getPostComments;
 
-  PostDetailBloc({required this.getPostById, required this.getPostComments})
+  PostDetailBloc({required this.getPostById})
     : super(const PostDetailLoading()) {
     on<PostDetailRequested>(_onRequested);
   }
@@ -21,20 +19,11 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
   ) async {
     emit(const PostDetailLoading());
 
-    // Las dos consultas son independientes: se piden a la vez.
-    final postFuture = getPostById(GetPostByIdParams(postId: event.postId));
-    final commentsFuture = getPostComments(
-      GetPostCommentsParams(postId: event.postId),
-    );
-    final postResult = await postFuture;
-    final commentsResult = await commentsFuture;
+    final result = await getPostById(GetPostByIdParams(postId: event.postId));
 
-    postResult.fold(
+    result.fold(
       (failure) => emit(PostDetailFailure(failure.message)),
-      (post) => commentsResult.fold(
-        (failure) => emit(PostDetailFailure(failure.message)),
-        (comments) => emit(PostDetailLoaded(post: post, comments: comments)),
-      ),
+      (post) => emit(PostDetailLoaded(post: post)),
     );
   }
 }

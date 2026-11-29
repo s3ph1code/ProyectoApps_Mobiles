@@ -2,7 +2,6 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/features/community/domain/usecases/get_post_by_id.dart';
-import 'package:doulapp/features/community/domain/usecases/get_post_comments.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_state.dart';
@@ -13,39 +12,25 @@ import '../../fixtures.dart';
 
 class MockGetPostById extends Mock implements GetPostById {}
 
-class MockGetPostComments extends Mock implements GetPostComments {}
-
 void main() {
   late MockGetPostById getPostById;
-  late MockGetPostComments getPostComments;
 
   final post = makePost('p0');
-  final comments = [makeComment('c1'), makeComment('r1', parent: 'c1')];
 
-  PostDetailBloc build() => PostDetailBloc(
-    getPostById: getPostById,
-    getPostComments: getPostComments,
-  );
+  PostDetailBloc build() => PostDetailBloc(getPostById: getPostById);
 
   setUp(() {
     getPostById = MockGetPostById();
-    getPostComments = MockGetPostComments();
     when(
       () => getPostById(const GetPostByIdParams(postId: 'p0')),
     ).thenAnswer((_) async => Right(post));
-    when(
-      () => getPostComments(const GetPostCommentsParams(postId: 'p0')),
-    ).thenAnswer((_) async => Right(comments));
   });
 
   blocTest<PostDetailBloc, PostDetailState>(
-    'carga la publicación con sus comentarios',
+    'carga la publicación',
     build: build,
     act: (bloc) => bloc.add(const PostDetailRequested('p0')),
-    expect: () => [
-      const PostDetailLoading(),
-      PostDetailLoaded(post: post, comments: comments),
-    ],
+    expect: () => [const PostDetailLoading(), PostDetailLoaded(post: post)],
   );
 
   blocTest<PostDetailBloc, PostDetailState>(
@@ -62,10 +47,10 @@ void main() {
   );
 
   blocTest<PostDetailBloc, PostDetailState>(
-    'si fallan los comentarios muestra el error para reintentar',
+    'si falla la consulta muestra el error para reintentar',
     build: build,
     setUp: () => when(
-      () => getPostComments(const GetPostCommentsParams(postId: 'p0')),
+      () => getPostById(const GetPostByIdParams(postId: 'p0')),
     ).thenAnswer((_) async => const Left(NetworkFailure())),
     act: (bloc) => bloc.add(const PostDetailRequested('p0')),
     expect: () => [

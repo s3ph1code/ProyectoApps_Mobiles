@@ -19,11 +19,13 @@ import 'features/auth/presentation/bloc/register_bloc.dart';
 import 'features/community/data/datasources/community_remote_datasource.dart';
 import 'features/community/data/repositories/community_repository_impl.dart';
 import 'features/community/domain/repositories/community_repository.dart';
+import 'features/community/domain/usecases/add_comment.dart';
 import 'features/community/domain/usecases/create_post.dart';
 import 'features/community/domain/usecases/get_community_categories.dart';
 import 'features/community/domain/usecases/get_post_by_id.dart';
 import 'features/community/domain/usecases/get_post_comments.dart';
 import 'features/community/domain/usecases/get_posts.dart';
+import 'features/community/presentation/bloc/comments_bloc.dart';
 import 'features/community/presentation/bloc/create_post_bloc.dart';
 import 'features/community/presentation/bloc/feed_bloc.dart';
 import 'features/community/presentation/bloc/post_detail_bloc.dart';
@@ -259,12 +261,14 @@ void _registerCommunity() {
   sl.registerLazySingleton(() => GetPostById(sl()));
   sl.registerLazySingleton(() => GetPostComments(sl()));
   sl.registerLazySingleton(() => CreatePost(sl()));
+  sl.registerLazySingleton(() => AddComment(sl()));
 
   sl.registerFactory(
     () => FeedBloc(getCommunityCategories: sl(), getPosts: sl()),
   );
+  sl.registerFactory(() => PostDetailBloc(getPostById: sl()));
   sl.registerFactory(
-    () => PostDetailBloc(getPostById: sl(), getPostComments: sl()),
+    () => CommentsBloc(getPostComments: sl(), addComment: sl()),
   );
   sl.registerFactory(
     () => CreatePostBloc(getCommunityCategories: sl(), createPost: sl()),
