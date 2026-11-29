@@ -4,6 +4,7 @@ import 'package:doulapp/core/usecase/usecase.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
 import 'package:doulapp/features/community/domain/repositories/community_repository.dart';
+import 'package:doulapp/features/community/domain/usecases/add_comment.dart';
 import 'package:doulapp/features/community/domain/usecases/create_post.dart';
 import 'package:doulapp/features/community/domain/usecases/get_community_categories.dart';
 import 'package:doulapp/features/community/domain/usecases/get_post_by_id.dart';
@@ -220,5 +221,88 @@ void main() {
         ).called(1);
       },
     );
+  });
+
+  group('AddComment', () {
+    late AddComment addComment;
+
+    setUp(() {
+      addComment = AddComment(repository);
+      when(
+        () => repository.addComment(
+          postId: any(named: 'postId'),
+          body: any(named: 'body'),
+          parentCommentId: any(named: 'parentCommentId'),
+        ),
+      ).thenAnswer((_) async => Right(makeComment('nuevo')));
+    });
+
+    void verifyNoEnvio() {
+      verifyNever(
+        () => repository.addComment(
+          postId: any(named: 'postId'),
+          body: any(named: 'body'),
+          parentCommentId: any(named: 'parentCommentId'),
+        ),
+      );
+    }
+
+    test('un comentario vacío o en blanco no se envía', () async {
+      final result = await addComment(
+        const AddCommentParams(postId: 'p0', body: '   \n '),
+      );
+
+      expect(result, const Left(EmptyCommentBodyFailure()));
+      verifyNoEnvio();
+    });
+
+    test('más de 1000 caracteres no se envía', () async {
+      final result = await addComment(
+        AddCommentParams(postId: 'p0', body: 'a' * 1001),
+      );
+
+      expect(result, const Left(CommentBodyTooLongFailure()));
+      verifyNoEnvio();
+    });
+
+    test('exactamente 1000 caracteres sí se envía', () async {
+      final result = await addComment(
+        AddCommentParams(postId: 'p0', body: 'a' * 1000),
+      );
+
+      expect(result.isRight(), isTrue);
+    });
+
+    test('envía el texto sin espacios sobrantes', () async {
+      await addComment(
+        const AddCommentParams(postId: 'p0', body: '  Te acompaño.  '),
+      );
+
+      verify(
+        () => repository.addComment(
+          postId: 'p0',
+          body: 'Te acompaño.',
+          parentCommentId: null,
+        ),
+      ).called(1);
+    });
+
+    test('una respuesta viaja con el comentario al que responde', () async {
+      await addComment(
+        const AddCommentParams(
+          postId: 'p0',
+          body: 'Me pasa igual',
+          parentCommentId: 'c1',
+        ),
+      );
+
+      verify(
+        () => repository.addComment(
+          postId: 'p0',
+          body: 'Me pasa igual',
+          parentCommentId: 'c1',
+        ),
+      ).called(1);
+    });
   });
 }

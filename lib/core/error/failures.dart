@@ -116,6 +116,15 @@ class PostCategoryRequiredFailure extends Failure {
       );
 }
 
+class EmptyCommentBodyFailure extends Failure {
+  const EmptyCommentBodyFailure() : super('Escribe algo antes de enviar.');
+}
+
+class CommentBodyTooLongFailure extends Failure {
+  const CommentBodyTooLongFailure()
+    : super('El comentario puede tener hasta 1000 caracteres. Acórtalo un poco.');
+}
+
 class UnauthenticatedFailure extends Failure {
   const UnauthenticatedFailure()
     : super('Tu sesión terminó. Inicia sesión para continuar.');

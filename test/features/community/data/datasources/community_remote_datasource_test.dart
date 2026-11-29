@@ -50,6 +50,31 @@ void main() {
     'comment_count': 2,
   };
 
+  /// Simula una sesión activa: `insertComment` necesita el id de la usuaria
+  /// para cumplir la política de inserción (`author_id = auth.uid()`). El
+  /// token no es un JWT, así que la sesión nunca se considera vencida y no se
+  /// pide refrescarla.
+  Future<void> signIn({String userId = 'user-1'}) {
+    return dataSource.client.auth.recoverSession(
+      jsonEncode({
+        'access_token': 'token-de-prueba',
+        'token_type': 'bearer',
+        'refresh_token': 'refresh-de-prueba',
+        'user': {'id': userId},
+      }),
+    );
+  }
+
+  Map<String, dynamic> commentRow(String id, {String? parent}) => {
+    'id': id,
+    'post_id': 'p1',
+    'author_id': 'user-1',
+    'parent_comment_id': parent,
+    'body': 'Te acompaño',
+    'created_at': '2026-11-10T16:00:00+00:00',
+    'author': {'display_name': 'Bea'},
+  };
+
   setUp(() => lastRequest = null);
 
   group('fetchCategories', () {
@@ -214,5 +239,70 @@ void main() {
         );
       },
     );
+  });
+
+  group('insertComment', () {
+    test('inserta como la usuaria de la sesión y devuelve el comentario',
+        () async {
+      useResponse(commentRow('c1'));
+      await signIn();
+
+      final comment = await dataSource.insertComment(
+        postId: 'p1',
+        body: 'Te acompaño',
+      );
+
+      expect(lastRequest!.method, 'POST');
+      expect(lastRequest!.url.path, '/rest/v1/comments');
+      expect(jsonDecode(lastRequest!.body), {
+        'post_id': 'p1',
+        'author_id': 'user-1',
+        'parent_comment_id': null,
+        'body': 'Te acompaño',
+      });
+      expect(lastRequest!.url.queryParameters['select'], contains('profiles'));
+      expect(comment.id, 'c1');
+      expect(comment.authorName, 'Bea');
+      expect(comment.isReply, isFalse);
+    });
+
+    test('una respuesta viaja con el comentario al que responde', () async {
+      useResponse(commentRow('r1', parent: 'c1'));
+      await signIn();
+
+      final comment = await dataSource.insertComment(
+        postId: 'p1',
+        body: 'Me pasa igual',
+        parentCommentId: 'c1',
+      );
+
+      expect(jsonDecode(lastRequest!.body)['parent_comment_id'], 'c1');
+      expect(comment.parentCommentId, 'c1');
+      expect(comment.isReply, isTrue);
+    });
+
+    test('sin sesión no llama al servidor', () async {
+      useResponse(commentRow('c1'));
+
+      await expectLater(
+        dataSource.insertComment(postId: 'p1', body: 'Hola'),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      expect(lastRequest, isNull);
+    });
+
+    test('si el servidor rechaza el comentario lanza ServerException',
+        () async {
+      useResponse({
+        'code': '23514',
+        'message': 'comments_body_length',
+      }, status: 400);
+      await signIn();
+
+      await expectLater(
+        dataSource.insertComment(postId: 'p1', body: 'Hola'),
+        throwsA(isA<app.ServerException>()),
+      );
+    });
   });
 }

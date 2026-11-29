@@ -46,6 +46,21 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
+  Future<Either<Failure, PostComment>> addComment({
+    required String postId,
+    required String body,
+    String? parentCommentId,
+  }) {
+    return _guard(
+      () => remoteDataSource.insertComment(
+        postId: postId,
+        body: body,
+        parentCommentId: parentCommentId,
+      ),
+    );
+  }
+
+  @override
   Future<Either<Failure, Post>> createPost({
     required PostType type,
     required String body,

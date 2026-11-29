@@ -22,6 +22,14 @@ abstract class CommunityRemoteDataSource {
 
   Future<List<PostCommentModel>> fetchComments(String postId);
 
+  /// Inserta el comentario como la usuaria de la sesión y lo devuelve.
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<PostCommentModel> insertComment({
+    required String postId,
+    required String body,
+    String? parentCommentId,
+  });
+
   /// Devuelve el id de la publicación creada.
   Future<String> createPost({
     required String postType,
@@ -88,20 +96,49 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
     });
   }
 
+  /// Columnas de un comentario, con la autora embebida para mostrar su nombre.
+  static const _commentColumns =
+      'id, post_id, author_id, parent_comment_id, body, created_at, '
+      'author:profiles(display_name)';
+
   @override
   Future<List<PostCommentModel>> fetchComments(String postId) {
     return _guard(() async {
       final rows = await client
           .from('comments')
-          .select(
-            'id, post_id, author_id, parent_comment_id, body, created_at, '
-            'author:profiles(display_name)',
-          )
+          .select(_commentColumns)
           .eq('post_id', postId)
           .eq('status', 'published')
           .order('created_at', ascending: true);
 
       return rows.map(PostCommentModel.fromJson).toList();
+    });
+  }
+
+  /// `author_id` tiene que ser `auth.uid()`: es lo que exige la política de
+  /// inserción de `comments`.
+  @override
+  Future<PostCommentModel> insertComment({
+    required String postId,
+    required String body,
+    String? parentCommentId,
+  }) {
+    return _guard(() async {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) throw const UnauthenticatedException();
+
+      final row = await client
+          .from('comments')
+          .insert({
+            'post_id': postId,
+            'author_id': userId,
+            'parent_comment_id': parentCommentId,
+            'body': body,
+          })
+          .select(_commentColumns)
+          .single();
+
+      return PostCommentModel.fromJson(row);
     });
   }
 
