@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/post.dart';
-import '../../domain/entities/post_comment.dart';
 
 sealed class PostDetailState extends Equatable {
   const PostDetailState();
@@ -17,13 +16,10 @@ class PostDetailLoading extends PostDetailState {
 class PostDetailLoaded extends PostDetailState {
   final Post post;
 
-  /// Ya ordenados como conversación.
-  final List<PostComment> comments;
-
-  const PostDetailLoaded({required this.post, required this.comments});
+  const PostDetailLoaded({required this.post});
 
   @override
-  List<Object?> get props => [post, comments];
+  List<Object?> get props => [post];
 }
 
 class PostDetailFailure extends PostDetailState {

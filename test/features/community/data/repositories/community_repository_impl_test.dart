@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:doulapp/core/error/exceptions.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/features/community/data/datasources/community_remote_datasource.dart';
+import 'package:doulapp/features/community/data/models/post_comment_model.dart';
 import 'package:doulapp/features/community/data/models/post_model.dart';
 import 'package:doulapp/features/community/data/repositories/community_repository_impl.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
@@ -114,5 +115,44 @@ void main() {
     );
 
     expect(result, const Left(NetworkFailure()));
+  });
+
+  test('addComment devuelve el comentario creado', () async {
+    final comment = PostCommentModel(
+      id: 'c1',
+      postId: 'p1',
+      authorId: 'author-1',
+      authorName: 'Bea',
+      body: 'Te acompaño',
+      createdAt: DateTime.utc(2026, 11, 10, 16),
+    );
+    when(
+      () => dataSource.insertComment(
+        postId: 'p1',
+        body: 'Te acompaño',
+        parentCommentId: null,
+      ),
+    ).thenAnswer((_) async => comment);
+
+    final result = await repository.addComment(
+      postId: 'p1',
+      body: 'Te acompaño',
+    );
+
+    expect(result, Right(comment));
+  });
+
+  test('addComment sin sesión → UnauthenticatedFailure', () async {
+    when(
+      () => dataSource.insertComment(
+        postId: any(named: 'postId'),
+        body: any(named: 'body'),
+        parentCommentId: any(named: 'parentCommentId'),
+      ),
+    ).thenThrow(const UnauthenticatedException());
+
+    final result = await repository.addComment(postId: 'p1', body: 'Hola');
+
+    expect(result, const Left(UnauthenticatedFailure()));
   });
 }

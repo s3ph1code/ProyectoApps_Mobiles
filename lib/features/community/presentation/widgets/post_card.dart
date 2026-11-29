@@ -12,16 +12,23 @@ class PostCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool expanded;
 
+  /// Cuántos comentarios mostrar en lugar del contador de la publicación. El
+  /// detalle, que ya los tiene cargados, pasa los que se están viendo para
+  /// que el número cambie al comentar.
+  final int? commentCount;
+
   const PostCard({
     super.key,
     required this.post,
     this.onTap,
     this.expanded = false,
+    this.commentCount,
   });
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final comments = commentCount ?? post.commentCount;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,8 +90,8 @@ class PostCard extends StatelessWidget {
             _Counter(
               key: Key('post_comments_${post.id}'),
               icon: Icons.chat_bubble_outline_rounded,
-              count: post.commentCount,
-              label: post.commentCount == 1 ? 'comentario' : 'comentarios',
+              count: comments,
+              label: comments == 1 ? 'comentario' : 'comentarios',
             ),
           ],
         ),

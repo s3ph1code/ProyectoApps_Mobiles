@@ -22,6 +22,14 @@ abstract class CommunityRepository {
   /// Comentarios publicados, del más antiguo al más reciente.
   Future<Either<Failure, List<PostComment>>> getComments(String postId);
 
+  /// Comenta como la usuaria de la sesión y devuelve el comentario creado.
+  /// Con [parentCommentId] el comentario es una respuesta.
+  Future<Either<Failure, PostComment>> addComment({
+    required String postId,
+    required String body,
+    String? parentCommentId,
+  });
+
   /// Publica como la usuaria de la sesión y devuelve la publicación creada.
   Future<Either<Failure, Post>> createPost({
     required PostType type,
