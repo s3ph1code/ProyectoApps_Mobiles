@@ -32,12 +32,16 @@ import '../../features/community/presentation/bloc/feed_event.dart';
 import '../../features/community/presentation/bloc/post_detail_bloc.dart';
 import '../../features/community/presentation/bloc/reaction_bloc.dart';
 import '../../features/community/presentation/bloc/saved_posts_bloc.dart';
+import '../../features/community/presentation/bloc/share_post_bloc.dart';
+import '../../features/community/presentation/bloc/topics_bloc.dart';
+import '../../features/community/presentation/bloc/topics_event.dart';
 import '../../features/community/presentation/bloc/saved_posts_event.dart';
 import '../../features/community/presentation/bloc/post_detail_event.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
 import '../../features/community/presentation/pages/feed_page.dart';
 import '../../features/community/presentation/pages/post_detail_page.dart';
 import '../../features/community/presentation/pages/saved_posts_page.dart';
+import '../../features/community/presentation/pages/topics_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/preferences/presentation/bloc/preferences_bloc.dart';
@@ -87,6 +91,7 @@ class AppRoutes {
   static const community = '/community';
   static const createPost = '/community/new';
   static const savedPosts = '/community/saved';
+  static const topics = '/community/topics';
   static const postDetail = '/community/posts/:id';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
@@ -235,6 +240,10 @@ class AppRouter {
                 create: (_) =>
                     sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
               ),
+              BlocProvider(
+                create: (_) => sl<TopicsBloc>()..add(const TopicsRequested()),
+              ),
+              BlocProvider(create: (_) => sl<SharePostBloc>()),
             ],
             child: const FeedPage(),
           ),
@@ -244,6 +253,13 @@ class AppRouter {
           builder: (context, state) => BlocProvider(
             create: (_) => sl<CreatePostBloc>()..add(const CreatePostStarted()),
             child: const CreatePostPage(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.topics,
+          builder: (context, state) => BlocProvider(
+            create: (_) => sl<TopicsBloc>()..add(const TopicsRequested()),
+            child: const TopicsPage(),
           ),
         ),
         GoRoute(
@@ -278,6 +294,7 @@ class AppRouter {
                   create: (_) =>
                       sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
                 ),
+                BlocProvider(create: (_) => sl<SharePostBloc>()),
               ],
               child: PostDetailPage(postId: postId),
             );

@@ -8,6 +8,7 @@ import '../../domain/entities/post_comment.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
 import '../../domain/entities/reaction_type.dart';
+import '../../domain/entities/share_channel.dart';
 import '../../domain/repositories/community_repository.dart';
 import '../datasources/community_remote_datasource.dart';
 
@@ -24,14 +25,44 @@ class CommunityRepositoryImpl implements CommunityRepository {
   @override
   Future<Either<Failure, List<Post>>> getPosts({
     String? categoryId,
+    List<String>? categoryIds,
     required int offset,
     required int limit,
   }) {
     return _guard(
       () => remoteDataSource.fetchPosts(
         categoryId: categoryId,
+        categoryIds: categoryIds,
         offset: offset,
         limit: limit,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Set<String>>> getFollowedTopicIds() {
+    return _guard(remoteDataSource.fetchFollowedTopicIds);
+  }
+
+  @override
+  Future<Either<Failure, void>> followTopic(String categoryId) {
+    return _guard(() => remoteDataSource.insertTopicFollow(categoryId));
+  }
+
+  @override
+  Future<Either<Failure, void>> unfollowTopic(String categoryId) {
+    return _guard(() => remoteDataSource.deleteTopicFollow(categoryId));
+  }
+
+  @override
+  Future<Either<Failure, void>> sharePost({
+    required String postId,
+    required ShareChannel channel,
+  }) {
+    return _guard(
+      () => remoteDataSource.insertPostShare(
+        postId: postId,
+        channel: channel.code,
       ),
     );
   }

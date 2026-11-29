@@ -49,6 +49,12 @@ import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart'
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_state.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_state.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_bloc.dart';
@@ -61,6 +67,7 @@ import 'package:doulapp/features/community/presentation/pages/create_post_page.d
 import 'package:doulapp/features/community/presentation/pages/feed_page.dart';
 import 'package:doulapp/features/community/presentation/pages/post_detail_page.dart';
 import 'package:doulapp/features/community/presentation/pages/saved_posts_page.dart';
+import 'package:doulapp/features/community/presentation/pages/topics_page.dart';
 import 'package:doulapp/features/for_me/presentation/pages/for_me_page.dart';
 import 'package:doulapp/features/home/presentation/pages/home_page.dart';
 import 'package:doulapp/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -166,6 +173,30 @@ class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
 
 class MockSavedPostsBloc extends MockBloc<SavedPostsEvent, SavedPostsState>
     implements SavedPostsBloc {}
+
+class MockTopicsBloc extends MockBloc<TopicsEvent, TopicsState>
+    implements TopicsBloc {}
+
+class MockSharePostBloc extends MockBloc<SharePostEvent, SharePostState>
+    implements SharePostBloc {}
+
+/// Temas cargados con [followed] seguidos.
+MockTopicsBloc topicsBlocCon(
+  List<CommunityCategory> categories, {
+  Set<String> followed = const {},
+}) {
+  final bloc = MockTopicsBloc();
+  when(
+    () => bloc.state,
+  ).thenReturn(TopicsLoaded(categories: categories, followedIds: followed));
+  return bloc;
+}
+
+MockSharePostBloc sharePostBlocVacio() {
+  final bloc = MockSharePostBloc();
+  when(() => bloc.state).thenReturn(const SharePostState());
+  return bloc;
+}
 
 /// Guardadas ya cargadas, con [savedIds] marcadas.
 MockSavedPostsBloc savedPostsBlocCon(List<Post> posts) {
@@ -626,6 +657,10 @@ void main() {
             BlocProvider<SavedPostsBloc>.value(
               value: savedPostsBlocCon([post]),
             ),
+            BlocProvider<TopicsBloc>.value(
+              value: topicsBlocCon(categories, followed: const {'c1'}),
+            ),
+            BlocProvider<SharePostBloc>.value(value: sharePostBlocVacio()),
           ],
           child: const FeedPage(),
         ),
@@ -681,6 +716,7 @@ void main() {
             BlocProvider<SavedPostsBloc>.value(
               value: savedPostsBlocCon([post]),
             ),
+            BlocProvider<SharePostBloc>.value(value: sharePostBlocVacio()),
           ],
           child: const PostDetailPage(postId: 'p1'),
         ),
@@ -704,6 +740,17 @@ void main() {
           authorName: 'Alejandra Valentina Gómez Restrepo',
           body: 'Qué bueno que te diste ese espacio.',
           createdAt: DateTime.utc(2026, 3, 4),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mis temas (390×844)', (tester) async {
+      await pumpOnPhone(
+        tester,
+        BlocProvider<TopicsBloc>.value(
+          value: topicsBlocCon(categories, followed: const {'c1', 'c3'}),
+          child: const TopicsPage(),
         ),
       );
       expect(tester.takeException(), isNull);

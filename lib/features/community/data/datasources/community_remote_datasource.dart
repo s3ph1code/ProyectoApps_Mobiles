@@ -13,6 +13,7 @@ abstract class CommunityRemoteDataSource {
 
   Future<List<PostModel>> fetchPosts({
     String? categoryId,
+    List<String>? categoryIds,
     required int offset,
     required int limit,
   });
@@ -53,6 +54,22 @@ abstract class CommunityRemoteDataSource {
   /// Lanza [UnauthenticatedException] si no hay sesión.
   Future<void> deleteSavedPost(String postId);
 
+  /// Los ids de las categorías que la usuaria sigue.
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<Set<String>> fetchFollowedTopicIds();
+
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> insertTopicFollow(String categoryId);
+
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> deleteTopicFollow(String categoryId);
+
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> insertPostShare({
+    required String postId,
+    required String channel,
+  });
+
   /// Devuelve el id de la publicación creada.
   Future<String> createPost({
     required String postType,
@@ -85,6 +102,7 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
   @override
   Future<List<PostModel>> fetchPosts({
     String? categoryId,
+    List<String>? categoryIds,
     required int offset,
     required int limit,
   }) {
@@ -93,6 +111,9 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
 
       if (categoryId != null) {
         query = query.contains('category_ids', [categoryId]);
+      } else if (categoryIds != null && categoryIds.isNotEmpty) {
+        // Basta con que la publicación tenga una de esas categorías.
+        query = query.overlaps('category_ids', categoryIds);
       }
 
       final rows = await query
@@ -253,6 +274,62 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
           .delete()
           .eq('user_id', userId)
           .eq('post_id', postId);
+    });
+  }
+
+  @override
+  Future<Set<String>> fetchFollowedTopicIds() {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      final rows = await client
+          .from('user_topic_follows')
+          .select('category_id')
+          .eq('user_id', userId);
+
+      return rows.map((row) => row['category_id'] as String).toSet();
+    });
+  }
+
+  @override
+  Future<void> insertTopicFollow(String categoryId) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      // upsert y no insert: volver a seguir lo que ya se sigue no es un error.
+      await client.from('user_topic_follows').upsert({
+        'user_id': userId,
+        'category_id': categoryId,
+      });
+    });
+  }
+
+  @override
+  Future<void> deleteTopicFollow(String categoryId) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      await client
+          .from('user_topic_follows')
+          .delete()
+          .eq('user_id', userId)
+          .eq('category_id', categoryId);
+    });
+  }
+
+  @override
+  Future<void> insertPostShare({
+    required String postId,
+    required String channel,
+  }) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      await client.from('post_shares').insert({
+        'post_id': postId,
+        'shared_by': userId,
+        'channel': channel,
+      });
     });
   }
 

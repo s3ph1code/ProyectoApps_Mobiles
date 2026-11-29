@@ -4,6 +4,7 @@ import 'package:doulapp/core/usecase/usecase.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
 import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
+import 'package:doulapp/features/community/domain/entities/share_channel.dart';
 import 'package:doulapp/features/community/domain/repositories/community_repository.dart';
 import 'package:doulapp/features/community/domain/usecases/add_comment.dart';
 import 'package:doulapp/features/community/domain/usecases/create_post.dart';
@@ -11,7 +12,11 @@ import 'package:doulapp/features/community/domain/usecases/get_community_categor
 import 'package:doulapp/features/community/domain/usecases/get_post_by_id.dart';
 import 'package:doulapp/features/community/domain/usecases/get_post_comments.dart';
 import 'package:doulapp/features/community/domain/usecases/get_posts.dart';
+import 'package:doulapp/features/community/domain/usecases/follow_topic.dart';
+import 'package:doulapp/features/community/domain/usecases/get_followed_topics.dart';
 import 'package:doulapp/features/community/domain/usecases/get_saved_posts.dart';
+import 'package:doulapp/features/community/domain/usecases/share_post.dart';
+import 'package:doulapp/features/community/domain/usecases/unfollow_topic.dart';
 import 'package:doulapp/features/community/domain/usecases/save_post.dart';
 import 'package:doulapp/features/community/domain/usecases/unsave_post.dart';
 import 'package:doulapp/features/community/domain/usecases/remove_reaction.dart';
@@ -30,6 +35,7 @@ void main() {
     registerFallbackValue(PostType.message);
     registerFallbackValue(PostVisibility.community);
     registerFallbackValue(ReactionType.support);
+    registerFallbackValue(ShareChannel.link);
   });
 
   setUp(() => repository = MockCommunityRepository());
@@ -51,6 +57,7 @@ void main() {
       when(
         () => repository.getPosts(
           categoryId: any(named: 'categoryId'),
+          categoryIds: any(named: 'categoryIds'),
           offset: any(named: 'offset'),
           limit: any(named: 'limit'),
         ),
@@ -63,7 +70,12 @@ void main() {
       );
 
       verify(
-        () => repository.getPosts(categoryId: 'cat-1', offset: 40, limit: 20),
+        () => repository.getPosts(
+          categoryId: 'cat-1',
+          categoryIds: null,
+          offset: 40,
+          limit: 20,
+        ),
       ).called(1);
     });
 
@@ -71,7 +83,12 @@ void main() {
       await GetPosts(repository)(const GetPostsParams(categoryId: '  '));
 
       verify(
-        () => repository.getPosts(categoryId: null, offset: 0, limit: 20),
+        () => repository.getPosts(
+          categoryId: null,
+          categoryIds: null,
+          offset: 0,
+          limit: 20,
+        ),
       ).called(1);
     });
 
@@ -79,7 +96,12 @@ void main() {
       await GetPosts(repository)(const GetPostsParams(offset: -5));
 
       verify(
-        () => repository.getPosts(categoryId: null, offset: 0, limit: 20),
+        () => repository.getPosts(
+          categoryId: null,
+          categoryIds: null,
+          offset: 0,
+          limit: 20,
+        ),
       ).called(1);
     });
   });
@@ -415,6 +437,124 @@ void main() {
       );
       verifyNever(() => repository.savePost(any()));
       verifyNever(() => repository.unsavePost(any()));
+    });
+  });
+
+  group('temas seguidos', () {
+    setUp(() {
+      when(
+        () => repository.getFollowedTopicIds(),
+      ).thenAnswer((_) async => const Right({'cat-1'}));
+      when(
+        () => repository.followTopic(any()),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+      when(
+        () => repository.unfollowTopic(any()),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+    });
+
+    test('GetFollowedTopics devuelve los ids seguidos', () async {
+      final result = await GetFollowedTopics(repository)(const NoParams());
+
+      expect(result.getOrElse(() => {}), {'cat-1'});
+    });
+
+    test('FollowTopic y UnfollowTopic usan el id sin espacios', () async {
+      await FollowTopic(repository)(const TopicParams(categoryId: ' cat-2 '));
+      await UnfollowTopic(repository)(const TopicParams(categoryId: ' cat-1 '));
+
+      verify(() => repository.followTopic('cat-2')).called(1);
+      verify(() => repository.unfollowTopic('cat-1')).called(1);
+    });
+
+    test('un tema vacío no consulta y responde que no existe', () async {
+      expect(
+        await FollowTopic(repository)(const TopicParams(categoryId: ' ')),
+        const Left(TopicNotFoundFailure()),
+      );
+      expect(
+        await UnfollowTopic(repository)(const TopicParams(categoryId: '')),
+        const Left(TopicNotFoundFailure()),
+      );
+      verifyNever(() => repository.followTopic(any()));
+      verifyNever(() => repository.unfollowTopic(any()));
+    });
+  });
+
+  group('SharePost', () {
+    setUp(() {
+      when(
+        () => repository.sharePost(
+          postId: any(named: 'postId'),
+          channel: any(named: 'channel'),
+        ),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+    });
+
+    test('registra el canal por el que se compartió', () async {
+      await SharePost(repository)(
+        const SharePostParams(postId: ' p1 ', channel: ShareChannel.whatsapp),
+      );
+
+      verify(
+        () =>
+            repository.sharePost(postId: 'p1', channel: ShareChannel.whatsapp),
+      ).called(1);
+    });
+
+    test('un id vacío no consulta y responde que no existe', () async {
+      final result = await SharePost(repository)(
+        const SharePostParams(postId: '', channel: ShareChannel.link),
+      );
+
+      expect(result, const Left(PostNotFoundFailure()));
+      verifyNever(
+        () => repository.sharePost(
+          postId: any(named: 'postId'),
+          channel: any(named: 'channel'),
+        ),
+      );
+    });
+  });
+
+  group('GetPosts con varios temas', () {
+    setUp(() {
+      when(
+        () => repository.getPosts(
+          categoryId: any(named: 'categoryId'),
+          categoryIds: any(named: 'categoryIds'),
+          offset: any(named: 'offset'),
+          limit: any(named: 'limit'),
+        ),
+      ).thenAnswer((_) async => Right(makePosts(1)));
+    });
+
+    test('pide las publicaciones de cualquiera de los temas', () async {
+      await GetPosts(repository)(
+        const GetPostsParams(categoryIds: ['cat-1', ' cat-2 ', 'cat-1', ' ']),
+      );
+
+      verify(
+        () => repository.getPosts(
+          categoryId: null,
+          categoryIds: ['cat-1', 'cat-2'],
+          offset: 0,
+          limit: 20,
+        ),
+      ).called(1);
+    });
+
+    test('una lista vacía de temas equivale a «Todas»', () async {
+      await GetPosts(repository)(const GetPostsParams(categoryIds: []));
+
+      verify(
+        () => repository.getPosts(
+          categoryId: null,
+          categoryIds: null,
+          offset: 0,
+          limit: 20,
+        ),
+      ).called(1);
     });
   });
 }

@@ -500,4 +500,102 @@ void main() {
       expect(lastRequest, isNull);
     });
   });
+
+  group('temas y compartir', () {
+    test('fetchPosts con varios temas pide las que tengan alguno', () async {
+      useResponse([feedRow('p1')]);
+
+      await dataSource.fetchPosts(
+        categoryIds: ['cat-1', 'cat-2'],
+        offset: 0,
+        limit: 20,
+      );
+
+      final filtro = lastRequest!.url.queryParameters['category_ids']!;
+      expect(filtro, startsWith('ov.'));
+      expect(filtro, contains('cat-1'));
+      expect(filtro, contains('cat-2'));
+    });
+
+    test('con una categoría concreta manda esa y no la lista', () async {
+      useResponse([feedRow('p1')]);
+
+      await dataSource.fetchPosts(
+        categoryId: 'cat-9',
+        categoryIds: ['cat-1'],
+        offset: 0,
+        limit: 20,
+      );
+
+      final filtro = lastRequest!.url.queryParameters['category_ids']!;
+      expect(filtro, startsWith('cs.'));
+      expect(filtro, contains('cat-9'));
+    });
+
+    test('fetchFollowedTopicIds lee solo los de la usuaria', () async {
+      useResponse([
+        {'category_id': 'cat-1'},
+        {'category_id': 'cat-2'},
+      ]);
+      await signIn();
+
+      final ids = await dataSource.fetchFollowedTopicIds();
+
+      expect(lastRequest!.url.path, '/rest/v1/user_topic_follows');
+      expect(lastRequest!.url.queryParameters['user_id'], 'eq.user-1');
+      expect(ids, {'cat-1', 'cat-2'});
+    });
+
+    test('insertTopicFollow sigue el tema como la usuaria', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.insertTopicFollow('cat-1');
+
+      expect(lastRequest!.method, 'POST');
+      expect(jsonDecode(lastRequest!.body), {
+        'user_id': 'user-1',
+        'category_id': 'cat-1',
+      });
+    });
+
+    test('deleteTopicFollow deja de seguirlo', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.deleteTopicFollow('cat-1');
+
+      expect(lastRequest!.method, 'DELETE');
+      expect(lastRequest!.url.queryParameters['user_id'], 'eq.user-1');
+      expect(lastRequest!.url.queryParameters['category_id'], 'eq.cat-1');
+    });
+
+    test('insertPostShare deja constancia con su canal', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.insertPostShare(postId: 'p1', channel: 'link');
+
+      expect(lastRequest!.url.path, '/rest/v1/post_shares');
+      expect(jsonDecode(lastRequest!.body), {
+        'post_id': 'p1',
+        'shared_by': 'user-1',
+        'channel': 'link',
+      });
+    });
+
+    test('sin sesión no llama al servidor', () async {
+      useResponse([]);
+
+      await expectLater(
+        dataSource.fetchFollowedTopicIds(),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      await expectLater(
+        dataSource.insertPostShare(postId: 'p1', channel: 'link'),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      expect(lastRequest, isNull);
+    });
+  });
 }

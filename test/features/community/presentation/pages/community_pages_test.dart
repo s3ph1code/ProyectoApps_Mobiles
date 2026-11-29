@@ -3,6 +3,7 @@ import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/router/app_router.dart';
 import 'package:doulapp/features/community/domain/entities/post_comment.dart';
 import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
+import 'package:doulapp/features/community/domain/entities/share_channel.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
 import 'package:doulapp/features/community/presentation/bloc/comments_bloc.dart';
@@ -19,6 +20,12 @@ import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart'
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/saved_posts_state.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/share_post_state.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/topics_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_event.dart';
@@ -27,6 +34,7 @@ import 'package:doulapp/features/community/presentation/pages/create_post_page.d
 import 'package:doulapp/features/community/presentation/pages/feed_page.dart';
 import 'package:doulapp/features/community/presentation/pages/post_detail_page.dart';
 import 'package:doulapp/features/community/presentation/pages/saved_posts_page.dart';
+import 'package:doulapp/features/community/presentation/pages/topics_page.dart';
 import 'package:doulapp/features/community/presentation/utils/community_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -53,6 +61,12 @@ class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
 class MockSavedPostsBloc extends MockBloc<SavedPostsEvent, SavedPostsState>
     implements SavedPostsBloc {}
 
+class MockTopicsBloc extends MockBloc<TopicsEvent, TopicsState>
+    implements TopicsBloc {}
+
+class MockSharePostBloc extends MockBloc<SharePostEvent, SharePostState>
+    implements SharePostBloc {}
+
 void usePhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -68,17 +82,32 @@ void main() {
     registerFallbackValue(const ReactionNoticeDismissed());
     registerFallbackValue(const SavedPostsRequested());
     registerFallbackValue(const SavedPostsNoticeDismissed());
+    registerFallbackValue(const TopicsRequested());
+    registerFallbackValue(const SharePostNoticeDismissed());
+    registerFallbackValue(const TopicFollowToggled(''));
+    registerFallbackValue(const FeedMyTopicsSelected([]));
   });
 
   group('FeedPage', () {
     late MockFeedBloc bloc;
     late MockReactionBloc reactionBloc;
     late MockSavedPostsBloc savedBloc;
+    late MockTopicsBloc topicsBloc;
+    late MockSharePostBloc shareBloc;
 
     setUp(() {
       bloc = MockFeedBloc();
       reactionBloc = MockReactionBloc();
       savedBloc = MockSavedPostsBloc();
+      topicsBloc = MockTopicsBloc();
+      shareBloc = MockSharePostBloc();
+      when(() => topicsBloc.state).thenReturn(
+        const TopicsLoaded(
+          categories: testCategories,
+          followedIds: {'cat-1'},
+        ),
+      );
+      when(() => shareBloc.state).thenReturn(const SharePostState());
       when(() => reactionBloc.state).thenReturn(const ReactionState());
       when(
         () => savedBloc.state,
@@ -97,6 +126,8 @@ void main() {
                 BlocProvider<FeedBloc>.value(value: bloc),
                 BlocProvider<ReactionBloc>.value(value: reactionBloc),
                 BlocProvider<SavedPostsBloc>.value(value: savedBloc),
+                BlocProvider<TopicsBloc>.value(value: topicsBloc),
+                BlocProvider<SharePostBloc>.value(value: shareBloc),
               ],
               child: const FeedPage(),
             ),
@@ -119,6 +150,10 @@ void main() {
             path: AppRoutes.savedPosts,
             builder: (_, _) =>
                 const Scaffold(body: Text('Pantalla de guardadas')),
+          ),
+          GoRoute(
+            path: AppRoutes.topics,
+            builder: (_, _) => const Scaffold(body: Text('Pantalla de temas')),
           ),
         ],
       );
@@ -349,6 +384,121 @@ void main() {
       expect(find.text('Pantalla de guardadas'), findsOneWidget);
     });
 
+    testWidgets('«Mis temas» filtra por los temas que sigue', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('feed_filter_my_topics')));
+
+      verify(() => bloc.add(const FeedMyTopicsSelected(['cat-1']))).called(1);
+    });
+
+    testWidgets('sin temas seguidos «Mis temas» lleva a elegirlos', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      when(() => topicsBloc.state).thenReturn(
+        const TopicsLoaded(categories: testCategories, followedIds: {}),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('feed_filter_my_topics')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pantalla de temas'), findsOneWidget);
+      verifyNever(() => bloc.add(any(that: isA<FeedMyTopicsSelected>())));
+    });
+
+    testWidgets('con «Mis temas» y sin publicaciones lo explica', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(
+        const FeedLoaded(
+          categories: testCategories,
+          posts: [],
+          myTopicIds: ['cat-1'],
+        ),
+      );
+
+      await tester.pumpWidget(build());
+
+      expect(find.byKey(const Key('feed_empty_my_topics')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('feed_empty_show_all')));
+
+      verify(() => bloc.add(const FeedCategorySelected(null))).called(1);
+    });
+
+    testWidgets('compartir ofrece enlace y WhatsApp, y avisa del resultado', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('post_share_p1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('share_option_link')), findsOneWidget);
+      expect(find.byKey(const Key('share_option_whatsapp')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('share_option_whatsapp')));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => shareBloc.add(
+          const PostShareRequested(
+            postId: 'p1',
+            channel: ShareChannel.whatsapp,
+          ),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('si compartir falla el aviso deja reintentar', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      whenListen(
+        shareBloc,
+        Stream.fromIterable([
+          const SharePostState(),
+          const SharePostState(
+            noticeMessage:
+                'No pudimos abrir WhatsApp. Prueba copiando el enlace.',
+            isError: true,
+            retryPostId: 'p1',
+            retryChannel: ShareChannel.whatsapp,
+          ),
+        ]),
+        initialState: const SharePostState(),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.pump();
+
+      expect(
+        find.text('No pudimos abrir WhatsApp. Prueba copiando el enlace.'),
+        findsOneWidget,
+      );
+
+      // El SnackBar entra con animación: sin esperarla el botón aún no está
+      // donde se puede tocar.
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(find.text('Reintentar'));
+
+      verify(
+        () => shareBloc.add(
+          const PostShareRequested(
+            postId: 'p1',
+            channel: ShareChannel.whatsapp,
+          ),
+        ),
+      ).called(1);
+    });
+
     testWidgets('se puede reaccionar desde el feed', (tester) async {
       usePhone(tester);
       when(() => bloc.state).thenReturn(loaded());
@@ -437,12 +587,15 @@ void main() {
     late MockCommentsBloc commentsBloc;
     late MockReactionBloc reactionBloc;
     late MockSavedPostsBloc savedBloc;
+    late MockSharePostBloc shareBloc;
 
     setUp(() {
       bloc = MockPostDetailBloc();
       commentsBloc = MockCommentsBloc();
       reactionBloc = MockReactionBloc();
       savedBloc = MockSavedPostsBloc();
+      shareBloc = MockSharePostBloc();
+      when(() => shareBloc.state).thenReturn(const SharePostState());
       when(
         () => savedBloc.state,
       ).thenReturn(const SavedPostsLoaded(posts: [], savedIds: {}));
@@ -459,6 +612,7 @@ void main() {
           BlocProvider<CommentsBloc>.value(value: commentsBloc),
           BlocProvider<ReactionBloc>.value(value: reactionBloc),
           BlocProvider<SavedPostsBloc>.value(value: savedBloc),
+          BlocProvider<SharePostBloc>.value(value: shareBloc),
         ],
         child: const PostDetailPage(postId: 'p0'),
       ),
@@ -983,6 +1137,100 @@ void main() {
         findsOneWidget,
       );
       verify(() => bloc.add(const SavedPostsNoticeDismissed())).called(1);
+    });
+  });
+
+  group('TopicsPage', () {
+    late MockTopicsBloc bloc;
+
+    setUp(() => bloc = MockTopicsBloc());
+
+    Widget build() => MaterialApp(
+      home: BlocProvider<TopicsBloc>.value(
+        value: bloc,
+        child: const TopicsPage(),
+      ),
+    );
+
+    testWidgets('muestra los temas y cuáles sigue', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(
+        const TopicsLoaded(categories: testCategories, followedIds: {'cat-1'}),
+      );
+
+      await tester.pumpWidget(build());
+
+      expect(find.text('Mis temas'), findsOneWidget);
+      expect(find.text('Emociones'), findsOneWidget);
+      expect(find.text('Sueño y cansancio'), findsOneWidget);
+      expect(find.text('Sigues 1 tema'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
+    });
+
+    testWidgets('tocar un tema lo sigue o lo deja de seguir', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(
+        const TopicsLoaded(categories: testCategories, followedIds: {}),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('topic_cat-2')));
+
+      verify(() => bloc.add(const TopicFollowToggled('cat-2'))).called(1);
+    });
+
+    testWidgets('sin temas seguidos lo dice', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(
+        const TopicsLoaded(categories: testCategories, followedIds: {}),
+      );
+
+      await tester.pumpWidget(build());
+
+      expect(find.text('Aún no sigues ningún tema'), findsOneWidget);
+    });
+
+    testWidgets('ante un error permite reintentar', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(const TopicsFailure('No hay conexión.'));
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('topics_retry')));
+
+      verify(() => bloc.add(const TopicsRequested())).called(1);
+    });
+
+    testWidgets('si no se pudo seguir avisa y lo da por avisado', (
+      tester,
+    ) async {
+      usePhone(tester);
+      const cargado = TopicsLoaded(
+        categories: testCategories,
+        followedIds: {'cat-1'},
+      );
+      whenListen(
+        bloc,
+        Stream.fromIterable([
+          cargado,
+          cargado.copyWith(
+            noticeMessage: () =>
+                'No pudimos seguir el tema. Inténtalo de nuevo.',
+          ),
+        ]),
+        initialState: cargado,
+      );
+
+      await tester.pumpWidget(build());
+      await tester.pump();
+
+      expect(
+        find.text('No pudimos seguir el tema. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      verify(() => bloc.add(const TopicsNoticeDismissed())).called(1);
     });
   });
 }

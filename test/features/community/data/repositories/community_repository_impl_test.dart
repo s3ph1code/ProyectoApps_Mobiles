@@ -8,6 +8,7 @@ import 'package:doulapp/features/community/data/repositories/community_repositor
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
 import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
+import 'package:doulapp/features/community/domain/entities/share_channel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -210,5 +211,58 @@ void main() {
     final result = await repository.getSavedPosts();
 
     expect(result, const Left(UnauthenticatedFailure()));
+  });
+
+  test('getFollowedTopicIds devuelve los ids seguidos', () async {
+    when(
+      () => dataSource.fetchFollowedTopicIds(),
+    ).thenAnswer((_) async => {'cat-1'});
+
+    final result = await repository.getFollowedTopicIds();
+
+    expect(result.getOrElse(() => {}), {'cat-1'});
+  });
+
+  test('followTopic y unfollowTopic pasan el tema al datasource', () async {
+    when(() => dataSource.insertTopicFollow('cat-1')).thenAnswer((_) async {});
+    when(() => dataSource.deleteTopicFollow('cat-1')).thenAnswer((_) async {});
+
+    expect((await repository.followTopic('cat-1')).isRight(), isTrue);
+    expect((await repository.unfollowTopic('cat-1')).isRight(), isTrue);
+
+    verify(() => dataSource.insertTopicFollow('cat-1')).called(1);
+    verify(() => dataSource.deleteTopicFollow('cat-1')).called(1);
+  });
+
+  test('sharePost envía el código del canal', () async {
+    when(
+      () => dataSource.insertPostShare(postId: 'p1', channel: 'whatsapp'),
+    ).thenAnswer((_) async {});
+
+    final result = await repository.sharePost(
+      postId: 'p1',
+      channel: ShareChannel.whatsapp,
+    );
+
+    expect(result.isRight(), isTrue);
+    verify(
+      () => dataSource.insertPostShare(postId: 'p1', channel: 'whatsapp'),
+    ).called(1);
+  });
+
+  test('sharePost sin red → NetworkFailure', () async {
+    when(
+      () => dataSource.insertPostShare(
+        postId: any(named: 'postId'),
+        channel: any(named: 'channel'),
+      ),
+    ).thenThrow(const NetworkException('sin red'));
+
+    final result = await repository.sharePost(
+      postId: 'p1',
+      channel: ShareChannel.link,
+    );
+
+    expect(result, const Left(NetworkFailure()));
   });
 }
