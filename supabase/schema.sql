@@ -238,7 +238,9 @@ create table public.comments (
   post_id           uuid        not null references public.posts (id)    on delete cascade,
   author_id         uuid        not null references public.profiles (id) on delete cascade,
   parent_comment_id uuid references public.comments (id) on delete cascade,
-  body              text        not null,
+  body              text        not null
+                    constraint comments_body_length
+                    check (char_length(btrim(body)) between 1 and 1000),
   status            varchar(20) not null default 'published'
                     check (status in ('published','hidden','removed')),
   created_at        timestamptz not null default now(),
