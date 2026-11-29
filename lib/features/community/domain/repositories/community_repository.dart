@@ -7,13 +7,19 @@ import '../entities/post_comment.dart';
 import '../entities/post_type.dart';
 import '../entities/post_visibility.dart';
 import '../entities/reaction_type.dart';
+import '../entities/share_channel.dart';
 
 abstract class CommunityRepository {
   Future<Either<Failure, List<CommunityCategory>>> getCategories();
 
   /// Publicaciones visibles, de la más reciente a la más antigua.
+  ///
+  /// [categoryId] filtra por una categoría; [categoryIds] por cualquiera de
+  /// varias (los temas que sigue la usuaria). Si se pasan las dos, manda
+  /// [categoryId].
   Future<Either<Failure, List<Post>>> getPosts({
     String? categoryId,
+    List<String>? categoryIds,
     required int offset,
     required int limit,
   });
@@ -48,6 +54,19 @@ abstract class CommunityRepository {
   Future<Either<Failure, void>> savePost(String postId);
 
   Future<Either<Failure, void>> unsavePost(String postId);
+
+  /// Los ids de las categorías que la usuaria sigue.
+  Future<Either<Failure, Set<String>>> getFollowedTopicIds();
+
+  Future<Either<Failure, void>> followTopic(String categoryId);
+
+  Future<Either<Failure, void>> unfollowTopic(String categoryId);
+
+  /// Deja constancia de que la usuaria compartió la publicación.
+  Future<Either<Failure, void>> sharePost({
+    required String postId,
+    required ShareChannel channel,
+  });
 
   /// Publica como la usuaria de la sesión y devuelve la publicación creada.
   Future<Either<Failure, Post>> createPost({

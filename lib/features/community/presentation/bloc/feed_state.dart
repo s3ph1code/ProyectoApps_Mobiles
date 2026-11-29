@@ -27,6 +27,10 @@ class FeedLoaded extends FeedState {
   final List<CommunityCategory> categories;
   final List<Post> posts;
   final String? selectedCategoryId;
+
+  /// Los temas que sigue la usuaria, cuando el filtro es «Mis temas». Vacío
+  /// con cualquier otro filtro.
+  final List<String> myTopicIds;
   final bool hasMore;
   final bool isLoadingMore;
   final bool isReloading;
@@ -36,6 +40,7 @@ class FeedLoaded extends FeedState {
     required this.categories,
     required this.posts,
     this.selectedCategoryId,
+    this.myTopicIds = const [],
     this.hasMore = false,
     this.isLoadingMore = false,
     this.isReloading = false,
@@ -44,10 +49,13 @@ class FeedLoaded extends FeedState {
 
   bool get isEmpty => posts.isEmpty;
 
+  bool get onlyMyTopics => myTopicIds.isNotEmpty;
+
   FeedLoaded copyWith({
     List<Post>? posts,
     String? selectedCategoryId,
     bool clearCategory = false,
+    List<String>? myTopicIds,
     bool? hasMore,
     bool? isLoadingMore,
     bool? isReloading,
@@ -60,6 +68,7 @@ class FeedLoaded extends FeedState {
       selectedCategoryId: clearCategory
           ? null
           : (selectedCategoryId ?? this.selectedCategoryId),
+      myTopicIds: myTopicIds ?? this.myTopicIds,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isReloading: isReloading ?? this.isReloading,
@@ -74,6 +83,7 @@ class FeedLoaded extends FeedState {
     categories,
     posts,
     selectedCategoryId,
+    myTopicIds,
     hasMore,
     isLoadingMore,
     isReloading,

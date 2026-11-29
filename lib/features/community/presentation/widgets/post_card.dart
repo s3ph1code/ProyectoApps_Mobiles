@@ -6,6 +6,7 @@ import '../../domain/entities/post.dart';
 import '../utils/community_format.dart';
 import 'post_reaction_bar.dart';
 import 'save_post_button.dart';
+import 'share_post_button.dart';
 
 /// Tarjeta de una publicación. En el feed muestra un extracto y abre el
 /// detalle; en el detalle ([expanded]) muestra el texto completo.
@@ -27,6 +28,10 @@ class PostCard extends StatelessWidget {
   /// árbol.
   final bool showSaveButton;
 
+  /// Muestra el control de compartir. Necesita un `SharePostBloc` arriba en
+  /// el árbol.
+  final bool showShareButton;
+
   const PostCard({
     super.key,
     required this.post,
@@ -35,6 +40,7 @@ class PostCard extends StatelessWidget {
     this.commentCount,
     this.showReactions = false,
     this.showSaveButton = false,
+    this.showShareButton = false,
   });
 
   @override
@@ -69,6 +75,7 @@ class PostCard extends StatelessWidget {
               ),
             ),
             _Pill(label: post.type.label, strong: true),
+            if (showShareButton) SharePostButton(post: post),
             if (showSaveButton) SavePostButton(post: post),
           ],
         ),

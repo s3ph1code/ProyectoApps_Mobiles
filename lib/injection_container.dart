@@ -25,7 +25,11 @@ import 'features/community/domain/usecases/get_community_categories.dart';
 import 'features/community/domain/usecases/get_post_by_id.dart';
 import 'features/community/domain/usecases/get_post_comments.dart';
 import 'features/community/domain/usecases/get_posts.dart';
+import 'features/community/domain/usecases/follow_topic.dart';
+import 'features/community/domain/usecases/get_followed_topics.dart';
 import 'features/community/domain/usecases/get_saved_posts.dart';
+import 'features/community/domain/usecases/share_post.dart';
+import 'features/community/domain/usecases/unfollow_topic.dart';
 import 'features/community/domain/usecases/save_post.dart';
 import 'features/community/domain/usecases/unsave_post.dart';
 import 'features/community/domain/usecases/remove_reaction.dart';
@@ -36,6 +40,9 @@ import 'features/community/presentation/bloc/feed_bloc.dart';
 import 'features/community/presentation/bloc/post_detail_bloc.dart';
 import 'features/community/presentation/bloc/reaction_bloc.dart';
 import 'features/community/presentation/bloc/saved_posts_bloc.dart';
+import 'features/community/presentation/bloc/share_post_bloc.dart';
+import 'features/community/presentation/bloc/topics_bloc.dart';
+import 'features/community/presentation/services/share_target.dart';
 import 'features/preferences/data/datasources/preferences_remote_datasource.dart';
 import 'features/preferences/data/repositories/preferences_repository_impl.dart';
 import 'features/preferences/domain/repositories/preferences_repository.dart';
@@ -274,6 +281,11 @@ void _registerCommunity() {
   sl.registerLazySingleton(() => GetSavedPosts(sl()));
   sl.registerLazySingleton(() => SavePost(sl()));
   sl.registerLazySingleton(() => UnsavePost(sl()));
+  sl.registerLazySingleton(() => GetFollowedTopics(sl()));
+  sl.registerLazySingleton(() => FollowTopic(sl()));
+  sl.registerLazySingleton(() => UnfollowTopic(sl()));
+  sl.registerLazySingleton(() => SharePost(sl()));
+  sl.registerLazySingleton<ShareTarget>(() => const SystemShareTarget());
 
   sl.registerFactory(
     () => FeedBloc(getCommunityCategories: sl(), getPosts: sl()),
@@ -288,6 +300,15 @@ void _registerCommunity() {
   sl.registerFactory(
     () => SavedPostsBloc(getSavedPosts: sl(), savePost: sl(), unsavePost: sl()),
   );
+  sl.registerFactory(
+    () => TopicsBloc(
+      getCommunityCategories: sl(),
+      getFollowedTopics: sl(),
+      followTopic: sl(),
+      unfollowTopic: sl(),
+    ),
+  );
+  sl.registerFactory(() => SharePostBloc(sharePost: sl(), target: sl()));
   sl.registerFactory(
     () => CreatePostBloc(getCommunityCategories: sl(), createPost: sl()),
   );

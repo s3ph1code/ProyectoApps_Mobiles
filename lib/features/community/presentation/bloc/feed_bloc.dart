@@ -20,6 +20,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     : super(const FeedInitial()) {
     on<FeedRequested>(_onRequested);
     on<FeedCategorySelected>(_onCategorySelected);
+    on<FeedMyTopicsSelected>(_onMyTopicsSelected);
     on<FeedRefreshed>(_onRefreshed);
     on<FeedNextPageRequested>(_onNextPage);
   }
@@ -61,19 +62,36 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     return _reload(emit, categoryId: event.categoryId, changeCategory: true);
   }
 
+  Future<void> _onMyTopicsSelected(
+    FeedMyTopicsSelected event,
+    Emitter<FeedState> emit,
+  ) {
+    return _reload(
+      emit,
+      categoryId: null,
+      changeCategory: true,
+      myTopicIds: event.categoryIds,
+    );
+  }
+
   Future<void> _onRefreshed(FeedRefreshed event, Emitter<FeedState> emit) {
     final current = state;
     if (current is! FeedLoaded) {
       add(const FeedRequested());
       return Future.value();
     }
-    return _reload(emit, categoryId: current.selectedCategoryId);
+    return _reload(
+      emit,
+      categoryId: current.selectedCategoryId,
+      myTopicIds: current.myTopicIds,
+    );
   }
 
   Future<void> _reload(
     Emitter<FeedState> emit, {
     required String? categoryId,
     bool changeCategory = false,
+    List<String> myTopicIds = const [],
   }) async {
     final current = state;
     if (current is! FeedLoaded) return;
@@ -82,13 +100,19 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     final reloading = current.copyWith(
       selectedCategoryId: categoryId,
       clearCategory: categoryId == null,
+      myTopicIds: myTopicIds,
       isReloading: true,
       isLoadingMore: false,
       clearLoadMoreError: true,
     );
     emit(reloading);
 
-    final result = await getPosts(GetPostsParams(categoryId: categoryId));
+    final result = await getPosts(
+      GetPostsParams(
+        categoryId: categoryId,
+        categoryIds: myTopicIds.isEmpty ? null : myTopicIds,
+      ),
+    );
     if (generation != _generation) return;
 
     result.fold(
@@ -121,6 +145,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     final result = await getPosts(
       GetPostsParams(
         categoryId: current.selectedCategoryId,
+        categoryIds: current.myTopicIds.isEmpty ? null : current.myTopicIds,
         offset: current.posts.length,
       ),
     );

@@ -8,9 +8,12 @@ import '../../domain/entities/community_category.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
 import '../bloc/feed_state.dart';
+import '../bloc/topics_bloc.dart';
+import '../bloc/topics_state.dart';
 import '../widgets/community_message_view.dart';
 import '../widgets/post_card.dart';
 import '../widgets/reaction_notice_listener.dart';
+import '../widgets/share_notice_listener.dart';
 
 /// «Comunidad»: lo que comparten otras madres, filtrable por categoría.
 class FeedPage extends StatelessWidget {
@@ -31,6 +34,12 @@ class FeedPage extends StatelessWidget {
         title: const Text('Comunidad'),
         actions: [
           IconButton(
+            key: const Key('feed_topics_button'),
+            onPressed: () => context.push(AppRoutes.topics),
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Mis temas',
+          ),
+          IconButton(
             key: const Key('feed_saved_button'),
             onPressed: () => context.push(AppRoutes.savedPosts),
             icon: const Icon(Icons.bookmark_border_rounded),
@@ -45,24 +54,26 @@ class FeedPage extends StatelessWidget {
         label: const Text('Escribir'),
       ),
       body: SafeArea(
-        child: ReactionNoticeListener(
-          child: BlocBuilder<FeedBloc, FeedState>(
-            builder: (context, state) => switch (state) {
-              FeedInitial() || FeedLoading() => const Center(
-                key: Key('feed_loading'),
-                child: CircularProgressIndicator(),
-              ),
-              FeedFailure(:final message) => CommunityMessageView(
-                icon: Icons.cloud_off_rounded,
-                title: 'No pudimos cargar la comunidad',
-                message: message,
-                actionLabel: 'Reintentar',
-                actionKey: const Key('feed_retry_button'),
-                onAction: () =>
-                    context.read<FeedBloc>().add(const FeedRequested()),
-              ),
-              FeedLoaded() => _FeedView(state: state),
-            },
+        child: ShareNoticeListener(
+          child: ReactionNoticeListener(
+            child: BlocBuilder<FeedBloc, FeedState>(
+              builder: (context, state) => switch (state) {
+                FeedInitial() || FeedLoading() => const Center(
+                  key: Key('feed_loading'),
+                  child: CircularProgressIndicator(),
+                ),
+                FeedFailure(:final message) => CommunityMessageView(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'No pudimos cargar la comunidad',
+                  message: message,
+                  actionLabel: 'Reintentar',
+                  actionKey: const Key('feed_retry_button'),
+                  onAction: () =>
+                      context.read<FeedBloc>().add(const FeedRequested()),
+                ),
+                FeedLoaded() => _FeedView(state: state),
+              },
+            ),
           ),
         ),
       ),
@@ -85,6 +96,7 @@ class _FeedView extends StatelessWidget {
         _CategoryFilters(
           categories: state.categories,
           selectedCategoryId: state.selectedCategoryId,
+          onlyMyTopics: state.onlyMyTopics,
         ),
         if (state.isReloading)
           const LinearProgressIndicator(minHeight: 2)
@@ -99,7 +111,10 @@ class _FeedView extends StatelessWidget {
               );
             },
             child: state.isEmpty
-                ? _EmptyFeed(filtered: state.selectedCategoryId != null)
+                ? _EmptyFeed(
+                    filtered: state.selectedCategoryId != null,
+                    onlyMyTopics: state.onlyMyTopics,
+                  )
                 : NotificationListener<ScrollNotification>(
                     onNotification: (notification) {
                       if (notification.metrics.extentAfter < 400) {
@@ -125,6 +140,7 @@ class _FeedView extends StatelessWidget {
                           post: post,
                           showReactions: true,
                           showSaveButton: true,
+                          showShareButton: true,
                           onTap: () =>
                               context.push(AppRoutes.postDetailPath(post.id)),
                         );
@@ -142,11 +158,27 @@ class _FeedView extends StatelessWidget {
 class _CategoryFilters extends StatelessWidget {
   final List<CommunityCategory> categories;
   final String? selectedCategoryId;
+  final bool onlyMyTopics;
 
   const _CategoryFilters({
     required this.categories,
     required this.selectedCategoryId,
+    required this.onlyMyTopics,
   });
+
+  /// «Mis temas» filtra por los temas que sigue la usuaria. Si todavía no
+  /// sigue ninguno, lleva a elegirlos en lugar de dejar el feed vacío.
+  void _selectMyTopics(BuildContext context) {
+    final bloc = context.read<FeedBloc>();
+    final topics = context.read<TopicsBloc>().state;
+
+    if (topics is! TopicsLoaded) return;
+    if (topics.followedIds.isEmpty) {
+      context.push(AppRoutes.topics);
+      return;
+    }
+    bloc.add(FeedMyTopicsSelected(topics.followedIds.toList()));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -160,8 +192,15 @@ class _CategoryFilters extends StatelessWidget {
           _FilterChip(
             key: const Key('feed_filter_all'),
             label: 'Todas',
-            selected: selectedCategoryId == null,
+            selected: selectedCategoryId == null && !onlyMyTopics,
             onSelected: () => bloc.add(const FeedCategorySelected(null)),
+          ),
+          const SizedBox(width: 8),
+          _FilterChip(
+            key: const Key('feed_filter_my_topics'),
+            label: 'Mis temas',
+            selected: onlyMyTopics,
+            onSelected: () => _selectMyTopics(context),
           ),
           for (final category in categories) ...[
             const SizedBox(width: 8),
@@ -252,11 +291,25 @@ class _ListFooter extends StatelessWidget {
 
 class _EmptyFeed extends StatelessWidget {
   final bool filtered;
+  final bool onlyMyTopics;
 
-  const _EmptyFeed({required this.filtered});
+  const _EmptyFeed({required this.filtered, this.onlyMyTopics = false});
 
   @override
   Widget build(BuildContext context) {
+    if (onlyMyTopics) {
+      return CommunityMessageView(
+        key: const Key('feed_empty_my_topics'),
+        icon: Icons.tune_rounded,
+        title: 'Aún no hay publicaciones en tus temas',
+        message: 'Puedes seguir más temas o volver a ver todas.',
+        actionLabel: 'Ver todas',
+        actionKey: const Key('feed_empty_show_all'),
+        onAction: () =>
+            context.read<FeedBloc>().add(const FeedCategorySelected(null)),
+      );
+    }
+
     // Desplazable para que el gesto de actualizar funcione con la lista vacía.
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
