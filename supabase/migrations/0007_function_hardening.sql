@@ -1,4 +1,4 @@
--- Doulapp — migración 0005: endurecimiento de funciones (hallazgos del linter de Supabase)
+-- Doulapp — migración 0007: endurecimiento de funciones (hallazgos del linter de Supabase)
 --
 -- Requiere 0001–0004 aplicadas. Idempotente.
 --   * touch_updated_at fija su search_path.

@@ -1,4 +1,4 @@
--- 0006: una administradora no puede quitarse a sí misma el rol de administradora.
+-- 0008: una administradora no puede quitarse a sí misma el rol de administradora.
 -- La política de user_roles deja a quien sea admin borrar cualquier fila; sin
 -- esta guarda, un descuido en la app dejaría al proyecto sin administración.
 -- Las operaciones sin sesión (panel de Supabase, service role) no se ven
