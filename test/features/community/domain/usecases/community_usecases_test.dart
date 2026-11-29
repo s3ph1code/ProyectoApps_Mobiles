@@ -3,6 +3,7 @@ import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/usecase/usecase.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 import 'package:doulapp/features/community/domain/repositories/community_repository.dart';
 import 'package:doulapp/features/community/domain/usecases/add_comment.dart';
 import 'package:doulapp/features/community/domain/usecases/create_post.dart';
@@ -10,6 +11,8 @@ import 'package:doulapp/features/community/domain/usecases/get_community_categor
 import 'package:doulapp/features/community/domain/usecases/get_post_by_id.dart';
 import 'package:doulapp/features/community/domain/usecases/get_post_comments.dart';
 import 'package:doulapp/features/community/domain/usecases/get_posts.dart';
+import 'package:doulapp/features/community/domain/usecases/remove_reaction.dart';
+import 'package:doulapp/features/community/domain/usecases/set_reaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -23,6 +26,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(PostType.message);
     registerFallbackValue(PostVisibility.community);
+    registerFallbackValue(ReactionType.support);
   });
 
   setUp(() => repository = MockCommunityRepository());
@@ -303,6 +307,66 @@ void main() {
           parentCommentId: 'c1',
         ),
       ).called(1);
+    });
+  });
+
+  group('SetReaction', () {
+    setUp(() {
+      when(
+        () => repository.setReaction(
+          postId: any(named: 'postId'),
+          type: any(named: 'type'),
+        ),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+    });
+
+    test('guarda la reacción con el id sin espacios', () async {
+      await SetReaction(repository)(
+        const SetReactionParams(postId: ' p1 ', type: ReactionType.support),
+      );
+
+      verify(
+        () => repository.setReaction(postId: 'p1', type: ReactionType.support),
+      ).called(1);
+    });
+
+    test('un id vacío no consulta y responde que no existe', () async {
+      final result = await SetReaction(repository)(
+        const SetReactionParams(postId: '  ', type: ReactionType.thanks),
+      );
+
+      expect(result, const Left(PostNotFoundFailure()));
+      verifyNever(
+        () => repository.setReaction(
+          postId: any(named: 'postId'),
+          type: any(named: 'type'),
+        ),
+      );
+    });
+  });
+
+  group('RemoveReaction', () {
+    setUp(() {
+      when(
+        () => repository.removeReaction(any()),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+    });
+
+    test('quita la reacción con el id sin espacios', () async {
+      await RemoveReaction(repository)(
+        const RemoveReactionParams(postId: ' p1 '),
+      );
+
+      verify(() => repository.removeReaction('p1')).called(1);
+    });
+
+    test('un id vacío no consulta y responde que no existe', () async {
+      final result = await RemoveReaction(repository)(
+        const RemoveReactionParams(postId: ''),
+      );
+
+      expect(result, const Left(PostNotFoundFailure()));
+      verifyNever(() => repository.removeReaction(any()));
     });
   });
 }

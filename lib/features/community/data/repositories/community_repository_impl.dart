@@ -7,6 +7,7 @@ import '../../domain/entities/post.dart';
 import '../../domain/entities/post_comment.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
+import '../../domain/entities/reaction_type.dart';
 import '../../domain/repositories/community_repository.dart';
 import '../datasources/community_remote_datasource.dart';
 
@@ -58,6 +59,24 @@ class CommunityRepositoryImpl implements CommunityRepository {
         parentCommentId: parentCommentId,
       ),
     );
+  }
+
+  @override
+  Future<Either<Failure, void>> setReaction({
+    required String postId,
+    required ReactionType type,
+  }) {
+    return _guard(
+      () => remoteDataSource.upsertReaction(
+        postId: postId,
+        reactionType: type.code,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> removeReaction(String postId) {
+    return _guard(() => remoteDataSource.deleteReaction(postId));
   }
 
   @override

@@ -6,6 +6,7 @@ import '../entities/post.dart';
 import '../entities/post_comment.dart';
 import '../entities/post_type.dart';
 import '../entities/post_visibility.dart';
+import '../entities/reaction_type.dart';
 
 abstract class CommunityRepository {
   Future<Either<Failure, List<CommunityCategory>>> getCategories();
@@ -29,6 +30,16 @@ abstract class CommunityRepository {
     required String body,
     String? parentCommentId,
   });
+
+  /// Deja la reacción de la usuaria en la publicación, reemplazando la que
+  /// hubiera: una sola reacción por publicación.
+  Future<Either<Failure, void>> setReaction({
+    required String postId,
+    required ReactionType type,
+  });
+
+  /// Quita la reacción de la usuaria en la publicación.
+  Future<Either<Failure, void>> removeReaction(String postId);
 
   /// Publica como la usuaria de la sesión y devuelve la publicación creada.
   Future<Either<Failure, Post>> createPost({

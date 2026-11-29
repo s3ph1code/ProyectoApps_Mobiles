@@ -30,6 +30,17 @@ abstract class CommunityRemoteDataSource {
     String? parentCommentId,
   });
 
+  /// Guarda la reacción de la usuaria (una por publicación).
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> upsertReaction({
+    required String postId,
+    required String reactionType,
+  });
+
+  /// Quita la reacción de la usuaria.
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> deleteReaction(String postId);
+
   /// Devuelve el id de la publicación creada.
   Future<String> createPost({
     required String postType,
@@ -124,8 +135,7 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
     String? parentCommentId,
   }) {
     return _guard(() async {
-      final userId = client.auth.currentUser?.id;
-      if (userId == null) throw const UnauthenticatedException();
+      final userId = _requireUserId();
 
       final row = await client
           .from('comments')
@@ -139,6 +149,37 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
           .single();
 
       return PostCommentModel.fromJson(row);
+    });
+  }
+
+  /// La clave de `reactions` es `user_id` + `post_id`, así que el upsert
+  /// reemplaza la reacción anterior en lugar de agregar otra.
+  @override
+  Future<void> upsertReaction({
+    required String postId,
+    required String reactionType,
+  }) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      await client.from('reactions').upsert({
+        'user_id': userId,
+        'post_id': postId,
+        'reaction_type': reactionType,
+      });
+    });
+  }
+
+  @override
+  Future<void> deleteReaction(String postId) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      await client
+          .from('reactions')
+          .delete()
+          .eq('user_id', userId)
+          .eq('post_id', postId);
     });
   }
 
@@ -167,6 +208,14 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
       }
       return id;
     });
+  }
+
+  /// Quien escribe es siempre la usuaria de la sesión: las políticas de
+  /// `comments` y `reactions` exigen que la fila sea suya.
+  String _requireUserId() {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) throw const UnauthenticatedException();
+    return userId;
   }
 
   Future<T> _guard<T>(Future<T> Function() run) async {
