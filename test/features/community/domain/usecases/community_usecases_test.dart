@@ -11,6 +11,9 @@ import 'package:doulapp/features/community/domain/usecases/get_community_categor
 import 'package:doulapp/features/community/domain/usecases/get_post_by_id.dart';
 import 'package:doulapp/features/community/domain/usecases/get_post_comments.dart';
 import 'package:doulapp/features/community/domain/usecases/get_posts.dart';
+import 'package:doulapp/features/community/domain/usecases/get_saved_posts.dart';
+import 'package:doulapp/features/community/domain/usecases/save_post.dart';
+import 'package:doulapp/features/community/domain/usecases/unsave_post.dart';
 import 'package:doulapp/features/community/domain/usecases/remove_reaction.dart';
 import 'package:doulapp/features/community/domain/usecases/set_reaction.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -367,6 +370,51 @@ void main() {
 
       expect(result, const Left(PostNotFoundFailure()));
       verifyNever(() => repository.removeReaction(any()));
+    });
+  });
+
+  group('guardadas', () {
+    setUp(() {
+      when(
+        () => repository.getSavedPosts(),
+      ).thenAnswer((_) async => Right(makePosts(2)));
+      when(
+        () => repository.savePost(any()),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+      when(
+        () => repository.unsavePost(any()),
+      ).thenAnswer((_) async => const Right<Failure, void>(null));
+    });
+
+    test('GetSavedPosts devuelve las del repositorio', () async {
+      final result = await GetSavedPosts(repository)(const NoParams());
+
+      expect(result.getOrElse(() => []).length, 2);
+    });
+
+    test('SavePost guarda con el id sin espacios', () async {
+      await SavePost(repository)(const SavePostParams(postId: ' p1 '));
+
+      verify(() => repository.savePost('p1')).called(1);
+    });
+
+    test('UnsavePost quita con el id sin espacios', () async {
+      await UnsavePost(repository)(const UnsavePostParams(postId: ' p1 '));
+
+      verify(() => repository.unsavePost('p1')).called(1);
+    });
+
+    test('un id vacío no consulta y responde que no existe', () async {
+      expect(
+        await SavePost(repository)(const SavePostParams(postId: ' ')),
+        const Left(PostNotFoundFailure()),
+      );
+      expect(
+        await UnsavePost(repository)(const UnsavePostParams(postId: '')),
+        const Left(PostNotFoundFailure()),
+      );
+      verifyNever(() => repository.savePost(any()));
+      verifyNever(() => repository.unsavePost(any()));
     });
   });
 }

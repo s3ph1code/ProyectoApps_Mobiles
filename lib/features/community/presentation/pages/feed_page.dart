@@ -27,7 +27,17 @@ class FeedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Comunidad')),
+      appBar: AppBar(
+        title: const Text('Comunidad'),
+        actions: [
+          IconButton(
+            key: const Key('feed_saved_button'),
+            onPressed: () => context.push(AppRoutes.savedPosts),
+            icon: const Icon(Icons.bookmark_border_rounded),
+            tooltip: 'Guardadas',
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('feed_write_button'),
         onPressed: () => _openComposer(context),
@@ -114,6 +124,7 @@ class _FeedView extends StatelessWidget {
                           key: Key('feed_post_${post.id}'),
                           post: post,
                           showReactions: true,
+                          showSaveButton: true,
                           onTap: () =>
                               context.push(AppRoutes.postDetailPath(post.id)),
                         );

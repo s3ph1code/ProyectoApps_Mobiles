@@ -31,10 +31,13 @@ import '../../features/community/presentation/bloc/feed_bloc.dart';
 import '../../features/community/presentation/bloc/feed_event.dart';
 import '../../features/community/presentation/bloc/post_detail_bloc.dart';
 import '../../features/community/presentation/bloc/reaction_bloc.dart';
+import '../../features/community/presentation/bloc/saved_posts_bloc.dart';
+import '../../features/community/presentation/bloc/saved_posts_event.dart';
 import '../../features/community/presentation/bloc/post_detail_event.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
 import '../../features/community/presentation/pages/feed_page.dart';
 import '../../features/community/presentation/pages/post_detail_page.dart';
+import '../../features/community/presentation/pages/saved_posts_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/preferences/presentation/bloc/preferences_bloc.dart';
@@ -83,6 +86,7 @@ class AppRoutes {
   static const savedActivities = '/activities/saved';
   static const community = '/community';
   static const createPost = '/community/new';
+  static const savedPosts = '/community/saved';
   static const postDetail = '/community/posts/:id';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
@@ -227,6 +231,10 @@ class AppRouter {
                 create: (_) => sl<FeedBloc>()..add(const FeedRequested()),
               ),
               BlocProvider(create: (_) => sl<ReactionBloc>()),
+              BlocProvider(
+                create: (_) =>
+                    sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
+              ),
             ],
             child: const FeedPage(),
           ),
@@ -236,6 +244,19 @@ class AppRouter {
           builder: (context, state) => BlocProvider(
             create: (_) => sl<CreatePostBloc>()..add(const CreatePostStarted()),
             child: const CreatePostPage(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.savedPosts,
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
+              ),
+              BlocProvider(create: (_) => sl<ReactionBloc>()),
+            ],
+            child: const SavedPostsPage(),
           ),
         ),
         GoRoute(
@@ -253,6 +274,10 @@ class AppRouter {
                       sl<CommentsBloc>()..add(CommentsRequested(postId)),
                 ),
                 BlocProvider(create: (_) => sl<ReactionBloc>()),
+                BlocProvider(
+                  create: (_) =>
+                      sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
+                ),
               ],
               child: PostDetailPage(postId: postId),
             );

@@ -41,6 +41,14 @@ abstract class CommunityRepository {
   /// Quita la reacción de la usuaria en la publicación.
   Future<Either<Failure, void>> removeReaction(String postId);
 
+  /// Las publicaciones guardadas por la usuaria, de la más reciente a la más
+  /// antigua.
+  Future<Either<Failure, List<Post>>> getSavedPosts();
+
+  Future<Either<Failure, void>> savePost(String postId);
+
+  Future<Either<Failure, void>> unsavePost(String postId);
+
   /// Publica como la usuaria de la sesión y devuelve la publicación creada.
   Future<Either<Failure, Post>> createPost({
     required PostType type,

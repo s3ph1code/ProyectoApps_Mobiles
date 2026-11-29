@@ -41,6 +41,18 @@ abstract class CommunityRemoteDataSource {
   /// Lanza [UnauthenticatedException] si no hay sesión.
   Future<void> deleteReaction(String postId);
 
+  /// Las publicaciones que la usuaria guardó, de la más reciente a la más
+  /// antigua. Lanza [UnauthenticatedException] si no hay sesión.
+  Future<List<PostModel>> fetchSavedPosts();
+
+  /// Guarda la publicación para la usuaria.
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> insertSavedPost(String postId);
+
+  /// Quita la publicación de las guardadas de la usuaria.
+  /// Lanza [UnauthenticatedException] si no hay sesión.
+  Future<void> deleteSavedPost(String postId);
+
   /// Devuelve el id de la publicación creada.
   Future<String> createPost({
     required String postType,
@@ -177,6 +189,67 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
 
       await client
           .from('reactions')
+          .delete()
+          .eq('user_id', userId)
+          .eq('post_id', postId);
+    });
+  }
+
+  /// `saved_posts` guarda los ids y el feed vive en la vista `post_feed`, que
+  /// no se puede unir a la tabla desde el cliente: se piden los ids y después
+  /// las publicaciones, respetando el orden en que se guardaron. Las que la
+  /// moderación escondió después no vuelven, porque la vista se consulta con
+  /// `status = published`.
+  @override
+  Future<List<PostModel>> fetchSavedPosts() {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      final saved = await client
+          .from('saved_posts')
+          .select('post_id, created_at')
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+
+      final ids = saved.map((row) => row['post_id'] as String).toList();
+      if (ids.isEmpty) return <PostModel>[];
+
+      final rows = await client
+          .from('post_feed')
+          .select()
+          .inFilter('id', ids)
+          .eq('status', 'published');
+
+      final byId = {
+        for (final row in rows) row['id'] as String: PostModel.fromJson(row),
+      };
+      return [
+        for (final id in ids)
+          if (byId[id] != null) byId[id]!,
+      ];
+    });
+  }
+
+  @override
+  Future<void> insertSavedPost(String postId) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      // upsert y no insert: volver a guardar lo ya guardado no es un error.
+      await client.from('saved_posts').upsert({
+        'user_id': userId,
+        'post_id': postId,
+      });
+    });
+  }
+
+  @override
+  Future<void> deleteSavedPost(String postId) {
+    return _guard(() async {
+      final userId = _requireUserId();
+
+      await client
+          .from('saved_posts')
           .delete()
           .eq('user_id', userId)
           .eq('post_id', postId);

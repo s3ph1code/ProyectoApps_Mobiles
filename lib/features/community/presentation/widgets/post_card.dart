@@ -5,6 +5,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../domain/entities/post.dart';
 import '../utils/community_format.dart';
 import 'post_reaction_bar.dart';
+import 'save_post_button.dart';
 
 /// Tarjeta de una publicación. En el feed muestra un extracto y abre el
 /// detalle; en el detalle ([expanded]) muestra el texto completo.
@@ -22,6 +23,10 @@ class PostCard extends StatelessWidget {
   /// Necesita un `ReactionBloc` arriba en el árbol.
   final bool showReactions;
 
+  /// Muestra el control de guardar. Necesita un `SavedPostsBloc` arriba en el
+  /// árbol.
+  final bool showSaveButton;
+
   const PostCard({
     super.key,
     required this.post,
@@ -29,6 +34,7 @@ class PostCard extends StatelessWidget {
     this.expanded = false,
     this.commentCount,
     this.showReactions = false,
+    this.showSaveButton = false,
   });
 
   @override
@@ -63,6 +69,7 @@ class PostCard extends StatelessWidget {
               ),
             ),
             _Pill(label: post.type.label, strong: true),
+            if (showSaveButton) SavePostButton(post: post),
           ],
         ),
         const SizedBox(height: 12),
