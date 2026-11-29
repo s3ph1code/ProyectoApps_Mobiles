@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/social_provider.dart';
+
 sealed class RegisterEvent extends Equatable {
   const RegisterEvent();
 
@@ -20,4 +22,15 @@ class RegisterSubmitted extends RegisterEvent {
 
   @override
   List<Object?> get props => [email, password, displayName];
+}
+
+/// La usuaria eligió crear su cuenta con un proveedor externo. En OAuth, crear
+/// la cuenta y entrar son la misma operación.
+class RegisterProviderPressed extends RegisterEvent {
+  final SocialProvider provider;
+
+  const RegisterProviderPressed(this.provider);
+
+  @override
+  List<Object?> get props => [provider];
 }

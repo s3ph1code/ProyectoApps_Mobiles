@@ -35,6 +35,8 @@ flutter:
 
   assets:
     - .env
+    - assets/images/
+    - assets/brands/
 
 # Las versiones recientes de path_provider_foundation arrastran objective_c,
 # cuyo hook de native assets falla si la ruta del SDK de Flutter contiene

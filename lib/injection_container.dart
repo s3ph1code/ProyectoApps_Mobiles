@@ -10,12 +10,21 @@ import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/auth/domain/usecases/get_current_user.dart';
 import 'features/auth/domain/usecases/send_password_reset.dart';
 import 'features/auth/domain/usecases/sign_in_with_email.dart';
+import 'features/auth/domain/usecases/sign_in_with_provider.dart';
 import 'features/auth/domain/usecases/sign_out.dart';
 import 'features/auth/domain/usecases/sign_up_with_email.dart';
 import 'features/auth/domain/usecases/watch_auth_state.dart';
 import 'features/auth/presentation/bloc/forgot_password_bloc.dart';
 import 'features/auth/presentation/bloc/login_bloc.dart';
 import 'features/auth/presentation/bloc/register_bloc.dart';
+import 'features/blocking/data/datasources/block_remote_datasource.dart';
+import 'features/blocking/data/repositories/block_repository_impl.dart';
+import 'features/blocking/domain/repositories/block_repository.dart';
+import 'features/blocking/domain/usecases/block_user.dart';
+import 'features/blocking/domain/usecases/get_blocked_users.dart';
+import 'features/blocking/domain/usecases/unblock_user.dart';
+import 'features/blocking/presentation/bloc/block_user_bloc.dart';
+import 'features/blocking/presentation/bloc/blocked_users_bloc.dart';
 import 'features/community/data/datasources/community_remote_datasource.dart';
 import 'features/community/data/repositories/community_repository_impl.dart';
 import 'features/community/domain/repositories/community_repository.dart';
@@ -81,6 +90,24 @@ import 'features/wellbeing/domain/usecases/save_need_session.dart';
 import 'features/wellbeing/presentation/bloc/mood_checkin_bloc.dart';
 import 'features/wellbeing/presentation/bloc/mood_history_bloc.dart';
 import 'features/wellbeing/presentation/bloc/needs_bloc.dart';
+import 'features/administration/data/datasources/role_admin_remote_datasource.dart';
+import 'features/administration/data/repositories/role_admin_repository_impl.dart';
+import 'features/administration/domain/repositories/role_admin_repository.dart';
+import 'features/administration/domain/usecases/assign_role.dart';
+import 'features/administration/domain/usecases/remove_role.dart';
+import 'features/administration/domain/usecases/resolve_administrator.dart';
+import 'features/administration/domain/usecases/search_users.dart';
+import 'features/administration/presentation/bloc/role_admin_bloc.dart';
+import 'features/moderation/data/datasources/moderation_remote_datasource.dart';
+import 'features/moderation/data/repositories/moderation_repository_impl.dart';
+import 'features/moderation/domain/entities/content_report.dart';
+import 'features/moderation/domain/repositories/moderation_repository.dart';
+import 'features/moderation/domain/usecases/get_reports.dart';
+import 'features/moderation/domain/usecases/moderate_content.dart';
+import 'features/moderation/domain/usecases/resolve_moderator.dart';
+import 'features/moderation/domain/usecases/update_report_status.dart';
+import 'features/moderation/presentation/bloc/moderation_bloc.dart';
+import 'features/moderation/presentation/bloc/report_detail_bloc.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/domain/repositories/profile_repository.dart';
 import 'features/profile/domain/usecases/create_profile.dart';
@@ -104,6 +131,9 @@ Future<void> initDependencies() async {
   _registerWellbeing();
   _registerActivities();
   _registerCommunity();
+  _registerBlocking();
+  _registerModeration();
+  _registerAdministration();
 
   // La sesión que Supabase restauró al arrancar decide la primera pantalla.
   final current = await sl<GetCurrentUser>()(const NoParams());
@@ -125,13 +155,16 @@ void _registerAuth() {
 
   sl.registerLazySingleton(() => SignUpWithEmail(sl()));
   sl.registerLazySingleton(() => SignInWithEmail(sl()));
+  sl.registerLazySingleton(() => SignInWithProvider(sl()));
   sl.registerLazySingleton(() => SignOut(sl()));
   sl.registerLazySingleton(() => GetCurrentUser(sl()));
   sl.registerLazySingleton(() => WatchAuthState(sl()));
   sl.registerLazySingleton(() => SendPasswordReset(sl()));
 
-  sl.registerFactory(() => LoginBloc(signIn: sl()));
-  sl.registerFactory(() => RegisterBloc(signUp: sl()));
+  sl.registerFactory(() => LoginBloc(signIn: sl(), signInWithProvider: sl()));
+  sl.registerFactory(
+    () => RegisterBloc(signUp: sl(), signInWithProvider: sl()),
+  );
   sl.registerFactory(() => ForgotPasswordBloc(sendPasswordReset: sl()));
 }
 
@@ -311,5 +344,88 @@ void _registerCommunity() {
   sl.registerFactory(() => SharePostBloc(sharePost: sl(), target: sl()));
   sl.registerFactory(
     () => CreatePostBloc(getCommunityCategories: sl(), createPost: sl()),
+  );
+}
+
+void _registerBlocking() {
+  sl.registerLazySingleton<BlockRemoteDataSource>(
+    () => BlockRemoteDataSourceImpl(client: sl()),
+  );
+  sl.registerLazySingleton<BlockRepository>(
+    () => BlockRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton(() => GetBlockedUsers(sl()));
+  sl.registerLazySingleton(() => BlockUser(sl()));
+  sl.registerLazySingleton(() => UnblockUser(sl()));
+
+  sl.registerFactory(
+    () =>
+        BlockUserBloc(getCurrentUser: sl(), blockUser: sl(), unblockUser: sl()),
+  );
+  sl.registerFactory(
+    () => BlockedUsersBloc(
+      getCurrentUser: sl(),
+      getBlockedUsers: sl(),
+      blockUser: sl(),
+      unblockUser: sl(),
+    ),
+  );
+}
+
+void _registerModeration() {
+  sl.registerLazySingleton<ModerationRemoteDataSource>(
+    () => ModerationRemoteDataSourceImpl(client: sl()),
+  );
+  sl.registerLazySingleton<ModerationRepository>(
+    () => ModerationRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton(
+    () => ResolveModerator(getCurrentUser: sl(), getUserRoles: sl()),
+  );
+  sl.registerLazySingleton(
+    () => GetReports(resolveModerator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => UpdateReportStatus(resolveModerator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => ModerateContent(resolveModerator: sl(), repository: sl()),
+  );
+
+  sl.registerFactory(() => ModerationBloc(getReports: sl()));
+  sl.registerFactoryParam<ReportDetailBloc, ContentReport, void>(
+    (report, _) => ReportDetailBloc(
+      report: report,
+      updateReportStatus: sl(),
+      moderateContent: sl(),
+    ),
+  );
+}
+
+void _registerAdministration() {
+  sl.registerLazySingleton<RoleAdminRemoteDataSource>(
+    () => RoleAdminRemoteDataSourceImpl(client: sl()),
+  );
+  sl.registerLazySingleton<RoleAdminRepository>(
+    () => RoleAdminRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton(
+    () => ResolveAdministrator(getCurrentUser: sl(), getUserRoles: sl()),
+  );
+  sl.registerLazySingleton(
+    () => SearchUsers(resolveAdministrator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => AssignRole(resolveAdministrator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => RemoveRole(resolveAdministrator: sl(), repository: sl()),
+  );
+
+  sl.registerFactory(
+    () => RoleAdminBloc(searchUsers: sl(), assignRole: sl(), removeRole: sl()),
   );
 }

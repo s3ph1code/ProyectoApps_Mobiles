@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/router/app_router.dart';
 import 'package:doulapp/features/auth/domain/entities/auth_user.dart';
+import 'package:doulapp/features/auth/domain/entities/social_provider.dart';
 import 'package:doulapp/features/auth/presentation/bloc/login_bloc.dart';
 import 'package:doulapp/features/auth/presentation/bloc/login_event.dart';
 import 'package:doulapp/features/auth/presentation/bloc/login_state.dart';
@@ -68,7 +69,10 @@ void main() {
 
       await tester.pumpWidget(buildTestablePage(bloc));
 
-      expect(find.text('Bienvenida a Doulapp'), findsOneWidget);
+      expect(
+        find.text('Bienvenida a Doulapp', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Iniciar sesión'), findsOneWidget);
 
       await tester.enterText(
@@ -80,6 +84,9 @@ void main() {
         'password123',
       );
 
+      await tester.ensureVisible(
+        find.byKey(const Key('login_submit_button')),
+      );
       await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pump();
 
@@ -134,6 +141,9 @@ void main() {
 
       await tester.pumpWidget(buildTestablePage(bloc));
 
+      await tester.ensureVisible(
+        find.byKey(const Key('login_to_register_button')),
+      );
       await tester.tap(find.byKey(const Key('login_to_register_button')));
       await tester.pumpAndSettle();
 
@@ -147,9 +157,28 @@ void main() {
     when(() => bloc.state).thenReturn(const LoginInitial());
 
     await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.ensureVisible(
+      find.byKey(const Key('login_to_forgot_button')),
+    );
     await tester.tap(find.byKey(const Key('login_to_forgot_button')));
     await tester.pumpAndSettle();
 
     expect(find.text('Pantalla Recuperar'), findsOneWidget);
   });
+
+  testWidgets('el botón de Google lanza el inicio de sesión con el proveedor', (
+    tester,
+  ) async {
+    when(() => bloc.state).thenReturn(const LoginInitial());
+
+    await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.ensureVisible(find.byKey(const Key('login_google_button')));
+    await tester.tap(find.byKey(const Key('login_google_button')));
+    await tester.pump();
+
+    verify(
+      () => bloc.add(const LoginProviderPressed(SocialProvider.google)),
+    ).called(1);
+  });
+
 }

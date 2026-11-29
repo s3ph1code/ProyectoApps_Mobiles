@@ -2,6 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>co.edu.icesi.doulapp.oauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>co.edu.icesi.doulapp</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Doulapp usa tus fotos solo para que elijas tu foto de perfil.</string>
 	<key>NSCameraUsageDescription</key>

@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/router/app_router.dart';
 import 'package:doulapp/features/auth/domain/entities/auth_user.dart';
+import 'package:doulapp/features/auth/domain/entities/social_provider.dart';
 import 'package:doulapp/features/auth/presentation/bloc/register_bloc.dart';
 import 'package:doulapp/features/auth/presentation/bloc/register_event.dart';
 import 'package:doulapp/features/auth/presentation/bloc/register_state.dart';
@@ -221,4 +222,19 @@ void main() {
       expect(find.text('Pantalla Onboarding'), findsOneWidget);
     },
   );
+
+  testWidgets('el botón de Google del registro lanza el proveedor', (
+    tester,
+  ) async {
+    when(() => bloc.state).thenReturn(const RegisterInitial());
+
+    await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.ensureVisible(find.byKey(const Key('register_google_button')));
+    await tester.tap(find.byKey(const Key('register_google_button')));
+    await tester.pump();
+
+    verify(
+      () => bloc.add(const RegisterProviderPressed(SocialProvider.google)),
+    ).called(1);
+  });
 }

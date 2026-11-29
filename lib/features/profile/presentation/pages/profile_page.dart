@@ -114,6 +114,22 @@ class _ProfileContentView extends StatelessWidget {
               subtitle: 'Recordatorios suaves, nunca insistentes',
               onTap: () => context.push(AppRoutes.notifications),
             ),
+            if (role?.canModerate ?? false)
+              _SettingsRow(
+                key: 'moderation',
+                icon: Icons.shield_outlined,
+                title: 'Moderación',
+                subtitle: 'Reportes de la comunidad',
+                onTap: () => context.push(AppRoutes.moderation),
+              ),
+            if (role?.canAdminister ?? false)
+              _SettingsRow(
+                key: 'administration',
+                icon: Icons.admin_panel_settings_outlined,
+                title: 'Administración',
+                subtitle: 'Roles del equipo de moderación',
+                onTap: () => context.push(AppRoutes.administration),
+              ),
             _SettingsRow(
               key: 'help',
               icon: Icons.help_outline_rounded,
@@ -219,7 +235,7 @@ class _PrivacyPanel extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, Color(0xFFF4F6F0)],
+          colors: [Colors.white, Color(0xFFF4F1FB)],
         ),
         border: Border.all(
           color: AppColors.sage.withValues(alpha: 0.18),
@@ -388,7 +404,7 @@ class _SettingsList extends StatelessWidget {
                     ),
                     const Icon(
                       Icons.chevron_right_rounded,
-                      color: Color(0xFFB4BBB5),
+                      color: AppColors.inkMuted,
                     ),
                   ],
                 ),

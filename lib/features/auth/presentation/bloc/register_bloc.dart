@@ -2,15 +2,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../domain/usecases/auth_params.dart';
+import '../../domain/usecases/sign_in_with_provider.dart';
 import '../../domain/usecases/sign_up_with_email.dart';
 import 'register_event.dart';
 import 'register_state.dart';
 
 class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   final SignUpWithEmail signUp;
+  final SignInWithProvider signInWithProvider;
 
-  RegisterBloc({required this.signUp}) : super(const RegisterInitial()) {
+  RegisterBloc({required this.signUp, required this.signInWithProvider})
+    : super(const RegisterInitial()) {
     on<RegisterSubmitted>(_onSubmitted);
+    on<RegisterProviderPressed>(_onProviderPressed);
   }
 
   Future<void> _onSubmitted(
@@ -45,6 +49,22 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     result.fold(
       (failure) => emit(RegisterFailure(failure.message)),
       (user) => emit(RegisterSuccess(user)),
+    );
+  }
+
+  Future<void> _onProviderPressed(
+    RegisterProviderPressed event,
+    Emitter<RegisterState> emit,
+  ) async {
+    emit(const RegisterLoading());
+
+    final result = await signInWithProvider(event.provider);
+
+    // En el éxito solo se abrió el navegador: la sesión llega luego por
+    // `authStateChanges` y el router redirige solo.
+    result.fold(
+      (failure) => emit(RegisterFailure(failure.message)),
+      (_) => emit(const RegisterInitial()),
     );
   }
 }

@@ -71,14 +71,21 @@ flutter run
    [`supabase/migrations/0006_post_feed_my_reaction.sql`](supabase/migrations/0006_post_feed_my_reaction.sql)
    (agrega `my_reaction` a la vista `post_feed`). Las dos se pueden ejecutar
    más de una vez.
-7. Crear las cuentas de demostración desde la app y ejecutar
+7. Ejecutar
+   [`supabase/migrations/0007_function_hardening.sql`](supabase/migrations/0007_function_hardening.sql)
+   (quita a `anon` el permiso de ejecutar las funciones auxiliares y fija el
+   `search_path`) y
+   [`supabase/migrations/0008_admin_role_guard.sql`](supabase/migrations/0008_admin_role_guard.sql)
+   (impide que una administradora se quite a sí misma el rol). Las dos se
+   pueden ejecutar más de una vez.
+8. Crear las cuentas de demostración desde la app y ejecutar
    [`supabase/seed_demo_roles.sql`](supabase/seed_demo_roles.sql) (ver
    [Roles](#roles)). Después, si se quieren publicaciones de ejemplo,
    [`supabase/seed_demo_community.sql`](supabase/seed_demo_community.sql), que
    reparte seis publicaciones con comentarios entre las tres cuentas más
    antiguas.
-8. En **Authentication → Providers**, dejar *Email* habilitado.
-9. Para probar el registro sin revisar el correo, desactivar **Confirm email**
+9. En **Authentication → Providers**, dejar *Email* habilitado.
+10. Para probar el registro sin revisar el correo, desactivar **Confirm email**
    en **Authentication → Sign In / Providers → Email**. Si se deja activo, el
    inicio de sesión responderá «Falta confirmar tu correo» hasta que la usuaria
    abra el enlace.
@@ -87,7 +94,8 @@ flutter run
 app (25 tablas en 5 módulos). Las migraciones de `supabase/migrations` se aplican
 en orden: identidad (0001), microdescansos y bienestar (0002), fotos de perfil
 (0003), comunidad, moderación y notificaciones (0004), largo de los
-comentarios (0005) y mi reacción en el feed (0006).
+comentarios (0005), mi reacción en el feed (0006), endurecimiento de funciones
+(0007) y la guarda del rol de administradora (0008).
 
 La identidad la gestiona **Supabase Auth**: no hay tablas de contraseñas ni de
 identidades de proveedor. `public.profiles` cuelga de `auth.users` y comparte su

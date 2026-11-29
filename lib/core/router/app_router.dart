@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../usecase/usecase.dart';
+
 import '../../features/activities/domain/entities/activity.dart';
 import '../../features/activities/domain/entities/activity_modality.dart';
 import '../../features/activities/presentation/bloc/activities_bloc.dart';
@@ -23,8 +25,19 @@ import '../../features/auth/presentation/bloc/register_bloc.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/administration/domain/usecases/resolve_administrator.dart';
+import '../../features/administration/presentation/bloc/role_admin_bloc.dart';
+import '../../features/administration/presentation/bloc/role_admin_event.dart';
+import '../../features/administration/presentation/pages/role_admin_page.dart';
+import '../../features/blocking/presentation/bloc/block_user_bloc.dart';
+import '../../features/blocking/presentation/bloc/block_user_state.dart';
+import '../../features/blocking/presentation/bloc/blocked_users_bloc.dart';
+import '../../features/blocking/presentation/bloc/blocked_users_event.dart';
+import '../../features/blocking/presentation/pages/blocked_users_page.dart';
+import '../../features/blocking/presentation/widgets/block_user_menu.dart';
 import '../../features/community/presentation/bloc/comments_bloc.dart';
 import '../../features/community/presentation/bloc/comments_event.dart';
+import '../../features/community/domain/entities/post.dart';
 import '../../features/community/presentation/bloc/create_post_bloc.dart';
 import '../../features/community/presentation/bloc/create_post_event.dart';
 import '../../features/community/presentation/bloc/feed_bloc.dart';
@@ -43,6 +56,13 @@ import '../../features/community/presentation/pages/post_detail_page.dart';
 import '../../features/community/presentation/pages/saved_posts_page.dart';
 import '../../features/community/presentation/pages/topics_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/moderation/domain/entities/content_report.dart';
+import '../../features/moderation/domain/usecases/resolve_moderator.dart';
+import '../../features/moderation/presentation/bloc/moderation_bloc.dart';
+import '../../features/moderation/presentation/bloc/moderation_event.dart';
+import '../../features/moderation/presentation/bloc/report_detail_bloc.dart';
+import '../../features/moderation/presentation/pages/moderation_page.dart';
+import '../../features/moderation/presentation/pages/report_detail_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/preferences/presentation/bloc/preferences_bloc.dart';
 import '../../features/preferences/presentation/bloc/preferences_event.dart';
@@ -97,6 +117,10 @@ class AppRoutes {
   static const editProfile = '/profile/edit';
   static const notifications = '/profile/notifications';
   static const privacy = '/profile/privacy';
+  static const blockedUsers = '/profile/privacy/blocked';
+  static const moderation = '/profile/moderation';
+  static const administration = '/profile/administration';
+  static const reportDetail = '/profile/moderation/report';
 
   static String activityDetailPath(String id) => '/activities/$id';
   static String activitySessionPath(String id) => '/activities/$id/session';
@@ -126,6 +150,18 @@ class AppRouter {
     String initialLocation = AppRoutes.login,
     SessionNotifier? session,
   }) {
+    // Un solo bloc de bloqueos para toda la comunidad: así el «Deshacer»
+    // sigue funcionando aunque la pantalla donde se bloqueó ya se cerró.
+    late final blockUserBloc = sl<BlockUserBloc>();
+
+    Widget? blockMenu(Post post) {
+      if (post.authorId == session?.user?.id) return null;
+      return BlockUserMenu(
+        authorId: post.authorId,
+        authorName: post.authorName,
+      );
+    }
+
     return GoRouter(
       initialLocation: initialLocation,
       refreshListenable: session,
@@ -244,8 +280,16 @@ class AppRouter {
                 create: (_) => sl<TopicsBloc>()..add(const TopicsRequested()),
               ),
               BlocProvider(create: (_) => sl<SharePostBloc>()),
+              BlocProvider.value(value: blockUserBloc),
             ],
-            child: const FeedPage(),
+            // Al bloquear (o deshacer) el feed se actualiza solo.
+            child: BlocListener<BlockUserBloc, BlockUserState>(
+              listenWhen: (_, current) =>
+                  current is BlockUserBlocked || current is BlockUserUnblocked,
+              listener: (context, _) =>
+                  context.read<FeedBloc>().add(const FeedRefreshed()),
+              child: FeedPage(postMenuBuilder: (_, post) => blockMenu(post)),
+            ),
           ),
         ),
         GoRoute(
@@ -295,8 +339,19 @@ class AppRouter {
                       sl<SavedPostsBloc>()..add(const SavedPostsRequested()),
                 ),
                 BlocProvider(create: (_) => sl<SharePostBloc>()),
+                BlocProvider.value(value: blockUserBloc),
               ],
-              child: PostDetailPage(postId: postId),
+              // Al bloquear a la autora se vuelve al feed, como en Instagram.
+              child: BlocListener<BlockUserBloc, BlockUserState>(
+                listenWhen: (_, current) => current is BlockUserBlocked,
+                listener: (context, _) {
+                  if (context.canPop()) context.pop();
+                },
+                child: PostDetailPage(
+                  postId: postId,
+                  postMenuBuilder: (_, post) => blockMenu(post),
+                ),
+              ),
             );
           },
         ),
@@ -410,6 +465,44 @@ class AppRouter {
                       ),
                     ),
                     GoRoute(
+                      path: 'moderation',
+                      // Solo moderadoras y administradoras; el resto vuelve al perfil.
+                      redirect: (context, state) =>
+                          moderationRedirect(sl<ResolveModerator>()),
+                      builder: (context, state) => BlocProvider(
+                        create: (_) =>
+                            sl<ModerationBloc>()
+                              ..add(const ModerationStarted()),
+                        child: const ModerationPage(),
+                      ),
+                      routes: [
+                        GoRoute(
+                          path: 'report',
+                          redirect: (context, state) async =>
+                              state.extra is ContentReport
+                              ? moderationRedirect(sl<ResolveModerator>())
+                              : AppRoutes.moderation,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => sl<ReportDetailBloc>(
+                              param1: state.extra! as ContentReport,
+                            ),
+                            child: const ReportDetailPage(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'administration',
+                      // Solo la administradora; el resto vuelve al perfil.
+                      redirect: (context, state) =>
+                          administrationRedirect(sl<ResolveAdministrator>()),
+                      builder: (context, state) => BlocProvider(
+                        create: (_) =>
+                            sl<RoleAdminBloc>()..add(const RoleAdminStarted()),
+                        child: const RoleAdminPage(),
+                      ),
+                    ),
+                    GoRoute(
                       path: 'privacy',
                       builder: (context, state) => BlocProvider(
                         create: (_) =>
@@ -417,6 +510,17 @@ class AppRouter {
                               ..add(const PreferencesLoadRequested()),
                         child: const PrivacyPage(),
                       ),
+                      routes: [
+                        GoRoute(
+                          path: 'blocked',
+                          builder: (context, state) => BlocProvider(
+                            create: (_) =>
+                                sl<BlockedUsersBloc>()
+                                  ..add(const BlockedUsersRequested()),
+                            child: const BlockedUsersPage(),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -426,6 +530,26 @@ class AppRouter {
         ),
       ],
     );
+  }
+
+  /// Guardia de las rutas de moderación: `null` deja pasar a quien puede
+  /// moderar y manda al perfil a cualquier otra cuenta.
+  @visibleForTesting
+  static Future<String?> moderationRedirect(
+    ResolveModerator resolveModerator,
+  ) async {
+    final access = await resolveModerator(const NoParams());
+    return access.isRight() ? null : AppRoutes.profile;
+  }
+
+  /// Guardia de la ruta de administración: `null` deja pasar a la
+  /// administradora y manda al perfil a cualquier otra cuenta.
+  @visibleForTesting
+  static Future<String?> administrationRedirect(
+    ResolveAdministrator resolveAdministrator,
+  ) async {
+    final access = await resolveAdministrator(const NoParams());
+    return access.isRight() ? null : AppRoutes.profile;
   }
 
   /// Decide a dónde redirigir según la sesión; `null` deja pasar.

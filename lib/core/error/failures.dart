@@ -156,3 +156,31 @@ class UnexpectedFailure extends Failure {
   const UnexpectedFailure()
     : super('Algo no funcionó como esperábamos. Inténtalo de nuevo.');
 }
+
+class CannotBlockSelfFailure extends Failure {
+  const CannotBlockSelfFailure() : super('No puedes bloquearte a ti misma.');
+}
+
+class ForbiddenFailure extends Failure {
+  const ForbiddenFailure() : super('No tienes permiso para moderar contenido.');
+}
+
+class AdminForbiddenFailure extends Failure {
+  const AdminForbiddenFailure()
+    : super('Solo la administración puede gestionar roles.');
+}
+
+class RoleNotManageableFailure extends Failure {
+  const RoleNotManageableFailure()
+    : super('Desde aquí solo se asigna o quita el rol de moderadora.');
+}
+
+class CannotRemoveOwnAdminFailure extends Failure {
+  const CannotRemoveOwnAdminFailure()
+    : super('No puedes quitarte a ti misma el rol de administradora.');
+}
+
+class SearchTooShortFailure extends Failure {
+  const SearchTooShortFailure()
+    : super('Escribe al menos 2 letras para buscar.');
+}
