@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../domain/entities/social_provider.dart';
 import '../bloc/register_bloc.dart';
 import '../bloc/register_event.dart';
 import '../bloc/register_state.dart';
+import '../widgets/social_auth_buttons.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -66,6 +68,11 @@ class _RegisterPageState extends State<RegisterPage> {
         password: password,
       ),
     );
+  }
+
+  void _continueWith(SocialProvider provider) {
+    FocusScope.of(context).unfocus();
+    context.read<RegisterBloc>().add(RegisterProviderPressed(provider));
   }
 
   @override
@@ -268,6 +275,13 @@ class _RegisterPageState extends State<RegisterPage> {
                                     ),
                                   )
                                 : const Text('Crear mi cuenta'),
+                          ),
+                          const SizedBox(height: 24),
+                          const OrDivider(label: 'O regístrate con'),
+                          const SizedBox(height: 16),
+                          SocialAuthButtons(
+                            keyPrefix: 'register',
+                            onSelected: isLoading ? null : _continueWith,
                           ),
                           const SizedBox(height: 10),
                           TextButton(

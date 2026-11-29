@@ -3,9 +3,11 @@ import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/usecase/usecase.dart';
 import 'package:doulapp/features/auth/domain/entities/auth_user.dart';
 import 'package:doulapp/features/auth/domain/repositories/auth_repository.dart';
+import 'package:doulapp/features/auth/domain/entities/social_provider.dart';
 import 'package:doulapp/features/auth/domain/usecases/auth_params.dart';
 import 'package:doulapp/features/auth/domain/usecases/get_current_user.dart';
 import 'package:doulapp/features/auth/domain/usecases/sign_in_with_email.dart';
+import 'package:doulapp/features/auth/domain/usecases/sign_in_with_provider.dart';
 import 'package:doulapp/features/auth/domain/usecases/sign_out.dart';
 import 'package:doulapp/features/auth/domain/usecases/sign_up_with_email.dart';
 import 'package:doulapp/features/auth/domain/usecases/send_password_reset.dart';
@@ -84,5 +86,20 @@ void main() {
 
     expect(result.isRight(), isTrue);
     verify(() => repository.sendPasswordReset(email)).called(1);
+  });
+
+  test('SignInWithProvider delega en el repositorio con el proveedor', () async {
+    when(
+      () => repository.signInWithProvider(SocialProvider.google),
+    ).thenAnswer((_) async => const Right(null));
+
+    final result = await SignInWithProvider(
+      repository,
+    )(SocialProvider.google);
+
+    expect(result.isRight(), isTrue);
+    verify(
+      () => repository.signInWithProvider(SocialProvider.google),
+    ).called(1);
   });
 }

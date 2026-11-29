@@ -3,6 +3,8 @@ import 'package:dartz/dartz.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/features/auth/domain/entities/auth_user.dart';
 import 'package:doulapp/features/auth/domain/usecases/auth_params.dart';
+import 'package:doulapp/features/auth/domain/entities/social_provider.dart';
+import 'package:doulapp/features/auth/domain/usecases/sign_in_with_provider.dart';
 import 'package:doulapp/features/auth/domain/usecases/sign_up_with_email.dart';
 import 'package:doulapp/features/auth/presentation/bloc/register_bloc.dart';
 import 'package:doulapp/features/auth/presentation/bloc/register_event.dart';
@@ -12,8 +14,11 @@ import 'package:mocktail/mocktail.dart';
 
 class MockSignUpWithEmail extends Mock implements SignUpWithEmail {}
 
+class MockSignInWithProvider extends Mock implements SignInWithProvider {}
+
 void main() {
   late MockSignUpWithEmail signUp;
+  late MockSignInWithProvider signInWithProvider;
 
   const user = AuthUser(id: 'uuid-1', email: 'ana@icesi.edu.co');
 
@@ -25,13 +30,16 @@ void main() {
         displayName: 'Ana',
       ),
     );
+    registerFallbackValue(SocialProvider.google);
   });
 
   setUp(() {
     signUp = MockSignUpWithEmail();
+    signInWithProvider = MockSignInWithProvider();
   });
 
-  RegisterBloc buildBloc() => RegisterBloc(signUp: signUp);
+  RegisterBloc buildBloc() =>
+      RegisterBloc(signUp: signUp, signInWithProvider: signInWithProvider);
 
   group('RegisterSubmitted', () {
     blocTest<RegisterBloc, RegisterState>(
@@ -133,6 +141,39 @@ void main() {
       expect: () => [
         const RegisterLoading(),
         RegisterFailure(const EmailAlreadyRegisteredFailure().message),
+      ],
+    );
+  });
+
+  group('RegisterProviderPressed', () {
+    blocTest<RegisterBloc, RegisterState>(
+      'emite [RegisterLoading, RegisterInitial] cuando el flujo OAuth se abre',
+      build: () {
+        when(
+          () => signInWithProvider(any()),
+        ).thenAnswer((_) async => const Right(null));
+        return buildBloc();
+      },
+      act: (bloc) =>
+          bloc.add(const RegisterProviderPressed(SocialProvider.google)),
+      expect: () => [const RegisterLoading(), const RegisterInitial()],
+      verify: (_) =>
+          verify(() => signInWithProvider(SocialProvider.google)).called(1),
+    );
+
+    blocTest<RegisterBloc, RegisterState>(
+      'emite [RegisterLoading, RegisterFailure] cuando el proveedor falla',
+      build: () {
+        when(
+          () => signInWithProvider(any()),
+        ).thenAnswer((_) async => const Left(ServerFailure()));
+        return buildBloc();
+      },
+      act: (bloc) =>
+          bloc.add(const RegisterProviderPressed(SocialProvider.google)),
+      expect: () => [
+        const RegisterLoading(),
+        RegisterFailure(const ServerFailure().message),
       ],
     );
   });
