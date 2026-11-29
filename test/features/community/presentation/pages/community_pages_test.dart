@@ -16,6 +16,9 @@ import 'package:doulapp/features/community/presentation/bloc/feed_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_event.dart';
@@ -23,6 +26,7 @@ import 'package:doulapp/features/community/presentation/bloc/post_detail_state.d
 import 'package:doulapp/features/community/presentation/pages/create_post_page.dart';
 import 'package:doulapp/features/community/presentation/pages/feed_page.dart';
 import 'package:doulapp/features/community/presentation/pages/post_detail_page.dart';
+import 'package:doulapp/features/community/presentation/pages/saved_posts_page.dart';
 import 'package:doulapp/features/community/presentation/utils/community_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,6 +50,9 @@ class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
 class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
     implements ReactionBloc {}
 
+class MockSavedPostsBloc extends MockBloc<SavedPostsEvent, SavedPostsState>
+    implements SavedPostsBloc {}
+
 void usePhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -59,16 +66,23 @@ void main() {
     registerFallbackValue(const CreatePostStarted());
     registerFallbackValue(const CommentsRequested(''));
     registerFallbackValue(const ReactionNoticeDismissed());
+    registerFallbackValue(const SavedPostsRequested());
+    registerFallbackValue(const SavedPostsNoticeDismissed());
   });
 
   group('FeedPage', () {
     late MockFeedBloc bloc;
     late MockReactionBloc reactionBloc;
+    late MockSavedPostsBloc savedBloc;
 
     setUp(() {
       bloc = MockFeedBloc();
       reactionBloc = MockReactionBloc();
+      savedBloc = MockSavedPostsBloc();
       when(() => reactionBloc.state).thenReturn(const ReactionState());
+      when(
+        () => savedBloc.state,
+      ).thenReturn(const SavedPostsLoaded(posts: [], savedIds: {}));
     });
 
     /// [composerResult] es lo que devuelve la pantalla «Escribir» al cerrarse.
@@ -82,6 +96,7 @@ void main() {
               providers: [
                 BlocProvider<FeedBloc>.value(value: bloc),
                 BlocProvider<ReactionBloc>.value(value: reactionBloc),
+                BlocProvider<SavedPostsBloc>.value(value: savedBloc),
               ],
               child: const FeedPage(),
             ),
@@ -99,6 +114,11 @@ void main() {
             path: AppRoutes.postDetail,
             builder: (_, state) =>
                 Scaffold(body: Text('Detalle ${state.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: AppRoutes.savedPosts,
+            builder: (_, _) =>
+                const Scaffold(body: Text('Pantalla de guardadas')),
           ),
         ],
       );
@@ -270,6 +290,65 @@ void main() {
       verify(() => bloc.add(const FeedCategorySelected(null))).called(1);
     });
 
+    testWidgets('se puede guardar una publicación desde el feed', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('post_save_p1')));
+
+      verify(
+        () => savedBloc.add(PostSaveToggled(loaded().posts.first)),
+      ).called(1);
+    });
+
+    testWidgets('una publicación guardada se ve guardada', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      when(() => savedBloc.state).thenReturn(
+        SavedPostsLoaded(posts: [makePost('p1')], savedIds: const {'p1'}),
+      );
+
+      await tester.pumpWidget(build());
+
+      final guardada = tester.widget<IconButton>(
+        find.byKey(const Key('post_save_p1')),
+      );
+      final sinGuardar = tester.widget<IconButton>(
+        find.byKey(const Key('post_save_p2')),
+      );
+      expect((guardada.icon as Icon).icon, Icons.bookmark_rounded);
+      expect((sinGuardar.icon as Icon).icon, Icons.bookmark_border_rounded);
+    });
+
+    testWidgets('mientras las guardadas cargan el botón no responde', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      when(() => savedBloc.state).thenReturn(const SavedPostsLoading());
+
+      await tester.pumpWidget(build());
+
+      final boton = tester.widget<IconButton>(
+        find.byKey(const Key('post_save_p1')),
+      );
+      expect(boton.onPressed, isNull);
+    });
+
+    testWidgets('desde Comunidad se llega a «Guardadas»', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('feed_saved_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pantalla de guardadas'), findsOneWidget);
+    });
+
     testWidgets('se puede reaccionar desde el feed', (tester) async {
       usePhone(tester);
       when(() => bloc.state).thenReturn(loaded());
@@ -357,11 +436,16 @@ void main() {
     late MockPostDetailBloc bloc;
     late MockCommentsBloc commentsBloc;
     late MockReactionBloc reactionBloc;
+    late MockSavedPostsBloc savedBloc;
 
     setUp(() {
       bloc = MockPostDetailBloc();
       commentsBloc = MockCommentsBloc();
       reactionBloc = MockReactionBloc();
+      savedBloc = MockSavedPostsBloc();
+      when(
+        () => savedBloc.state,
+      ).thenReturn(const SavedPostsLoaded(posts: [], savedIds: {}));
       when(
         () => commentsBloc.state,
       ).thenReturn(const CommentsLoaded(postId: 'p0', comments: []));
@@ -374,6 +458,7 @@ void main() {
           BlocProvider<PostDetailBloc>.value(value: bloc),
           BlocProvider<CommentsBloc>.value(value: commentsBloc),
           BlocProvider<ReactionBloc>.value(value: reactionBloc),
+          BlocProvider<SavedPostsBloc>.value(value: savedBloc),
         ],
         child: const PostDetailPage(postId: 'p0'),
       ),
@@ -775,6 +860,129 @@ void main() {
       await tester.tap(find.byKey(const Key('create_post_retry')));
 
       verify(() => bloc.add(const CreatePostStarted())).called(1);
+    });
+  });
+
+  group('SavedPostsPage', () {
+    late MockSavedPostsBloc bloc;
+    late MockReactionBloc reactionBloc;
+
+    setUp(() {
+      bloc = MockSavedPostsBloc();
+      reactionBloc = MockReactionBloc();
+      when(() => reactionBloc.state).thenReturn(const ReactionState());
+    });
+
+    Widget build() {
+      final router = GoRouter(
+        initialLocation: AppRoutes.savedPosts,
+        routes: [
+          GoRoute(
+            path: AppRoutes.savedPosts,
+            builder: (_, _) => MultiBlocProvider(
+              providers: [
+                BlocProvider<SavedPostsBloc>.value(value: bloc),
+                BlocProvider<ReactionBloc>.value(value: reactionBloc),
+              ],
+              child: const SavedPostsPage(),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.postDetail,
+            builder: (_, state) =>
+                Scaffold(body: Text('Detalle ${state.pathParameters['id']}')),
+          ),
+        ],
+      );
+      return MaterialApp.router(routerConfig: router);
+    }
+
+    testWidgets('muestra solo las guardadas y abre su detalle', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(
+        SavedPostsLoaded(
+          posts: [makePost('p1'), makePost('p2')],
+          savedIds: const {'p1', 'p2'},
+        ),
+      );
+
+      await tester.pumpWidget(build());
+
+      expect(find.text('Guardadas'), findsOneWidget);
+      expect(find.byKey(const Key('saved_post_p1')), findsOneWidget);
+      expect(find.byKey(const Key('saved_post_p2')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('saved_post_p1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Detalle p1'), findsOneWidget);
+    });
+
+    testWidgets('quitar de guardadas la saca de la lista', (tester) async {
+      usePhone(tester);
+      final post = makePost('p1');
+      when(
+        () => bloc.state,
+      ).thenReturn(SavedPostsLoaded(posts: [post], savedIds: const {'p1'}));
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('post_save_p1')));
+
+      verify(() => bloc.add(PostSaveToggled(post))).called(1);
+    });
+
+    testWidgets('con la lista vacía da un mensaje amable', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(const SavedPostsLoaded(posts: [], savedIds: {}));
+
+      await tester.pumpWidget(build());
+
+      expect(find.byKey(const Key('saved_posts_empty')), findsOneWidget);
+      expect(find.text('Aún no has guardado publicaciones'), findsOneWidget);
+    });
+
+    testWidgets('ante un error permite reintentar', (tester) async {
+      usePhone(tester);
+      when(
+        () => bloc.state,
+      ).thenReturn(const SavedPostsFailure('No hay conexión.'));
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('saved_posts_retry')));
+
+      verify(() => bloc.add(const SavedPostsRequested())).called(1);
+    });
+
+    testWidgets('si no se pudo quitar avisa y lo da por avisado', (
+      tester,
+    ) async {
+      usePhone(tester);
+      final cargada = SavedPostsLoaded(
+        posts: [makePost('p1')],
+        savedIds: const {'p1'},
+      );
+      whenListen(
+        bloc,
+        Stream.fromIterable([
+          cargada,
+          cargada.copyWith(
+            noticeMessage: () =>
+                'No pudimos quitarla de guardadas. Inténtalo de nuevo.',
+          ),
+        ]),
+        initialState: cargada,
+      );
+
+      await tester.pumpWidget(build());
+      await tester.pump();
+
+      expect(
+        find.text('No pudimos quitarla de guardadas. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      verify(() => bloc.add(const SavedPostsNoticeDismissed())).called(1);
     });
   });
 }

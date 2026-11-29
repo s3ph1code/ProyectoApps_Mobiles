@@ -46,6 +46,9 @@ import 'package:doulapp/features/community/presentation/bloc/create_post_bloc.da
 import 'package:doulapp/features/community/presentation/bloc/create_post_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/saved_posts_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_bloc.dart';
@@ -57,6 +60,7 @@ import 'package:doulapp/features/community/presentation/bloc/post_detail_state.d
 import 'package:doulapp/features/community/presentation/pages/create_post_page.dart';
 import 'package:doulapp/features/community/presentation/pages/feed_page.dart';
 import 'package:doulapp/features/community/presentation/pages/post_detail_page.dart';
+import 'package:doulapp/features/community/presentation/pages/saved_posts_page.dart';
 import 'package:doulapp/features/for_me/presentation/pages/for_me_page.dart';
 import 'package:doulapp/features/home/presentation/pages/home_page.dart';
 import 'package:doulapp/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -159,6 +163,18 @@ class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
 
 class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
     implements ReactionBloc {}
+
+class MockSavedPostsBloc extends MockBloc<SavedPostsEvent, SavedPostsState>
+    implements SavedPostsBloc {}
+
+/// Guardadas ya cargadas, con [savedIds] marcadas.
+MockSavedPostsBloc savedPostsBlocCon(List<Post> posts) {
+  final bloc = MockSavedPostsBloc();
+  when(() => bloc.state).thenReturn(
+    SavedPostsLoaded(posts: posts, savedIds: posts.map((p) => p.id).toSet()),
+  );
+  return bloc;
+}
 
 /// Un ReactionBloc con una reacción puesta: así la barra se mide con el chip
 /// elegido, que es el estado más ancho.
@@ -607,6 +623,9 @@ void main() {
             BlocProvider<ReactionBloc>.value(
               value: reactionBlocConReaccion('p1'),
             ),
+            BlocProvider<SavedPostsBloc>.value(
+              value: savedPostsBlocCon([post]),
+            ),
           ],
           child: const FeedPage(),
         ),
@@ -659,6 +678,9 @@ void main() {
             BlocProvider<ReactionBloc>.value(
               value: reactionBlocConReaccion('p1'),
             ),
+            BlocProvider<SavedPostsBloc>.value(
+              value: savedPostsBlocCon([post]),
+            ),
           ],
           child: const PostDetailPage(postId: 'p1'),
         ),
@@ -682,6 +704,35 @@ void main() {
           authorName: 'Alejandra Valentina Gómez Restrepo',
           body: 'Qué bueno que te diste ese espacio.',
           createdAt: DateTime.utc(2026, 3, 4),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('guardadas (390×844)', (tester) async {
+      await pumpOnPhone(
+        tester,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<SavedPostsBloc>.value(
+              value: savedPostsBlocCon([post, post]),
+            ),
+            BlocProvider<ReactionBloc>.value(
+              value: reactionBlocConReaccion('p1'),
+            ),
+          ],
+          child: const SavedPostsPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('guardadas vacías (390×844)', (tester) async {
+      await pumpOnPhone(
+        tester,
+        BlocProvider<SavedPostsBloc>.value(
+          value: savedPostsBlocCon(const []),
+          child: const SavedPostsPage(),
         ),
       );
       expect(tester.takeException(), isNull);

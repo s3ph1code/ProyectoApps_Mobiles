@@ -91,6 +91,7 @@ class _PostWithComments extends StatelessWidget {
                     post: post,
                     expanded: true,
                     showReactions: true,
+                    showSaveButton: true,
                     commentCount: loaded?.comments.length,
                   ),
                   const SizedBox(height: 24),
