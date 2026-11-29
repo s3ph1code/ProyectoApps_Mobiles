@@ -1,0 +1,40 @@
+# Compila la app de iOS en los Mac de Codemagic y deja un .ipa SIN firmar.
+# El .ipa se instala en un iPhone desde Windows con Sideloadly, que lo firma
+# con un Apple ID gratuito (la instalación dura 7 días).
+#
+# Antes de la primera compilación, en Codemagic → la app → Environment
+# variables, crear el grupo `supabase` con SUPABASE_URL y SUPABASE_ANON_KEY
+# (los mismos valores del .env local; la anon key es la clave pública).
+
+workflows:
+  ios-sin-firmar:
+    name: iOS sin firmar (para Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      groups:
+        - supabase
+    # Sin `triggering`: solo se compila al pulsar «Start new build».
+    scripts:
+      - name: Crear .env desde las variables de Codemagic
+        script: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Faltan SUPABASE_URL o SUPABASE_ANON_KEY en el grupo 'supabase'."
+            exit 1
+          fi
+          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' \
+            "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+      - name: Dependencias
+        script: flutter pub get
+      - name: Compilar iOS sin firmar
+        script: flutter build ios --release --no-codesign
+      - name: Empaquetar el .ipa
+        script: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -qr Doulapp-sin-firmar.ipa Payload
+    artifacts:
+      - build/ipa/Doulapp-sin-firmar.ipa
