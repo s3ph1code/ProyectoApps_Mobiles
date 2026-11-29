@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:doulapp/core/error/exceptions.dart' as app;
 import 'package:doulapp/features/community/data/datasources/community_remote_datasource.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
@@ -242,29 +243,34 @@ void main() {
   });
 
   group('insertComment', () {
-    test('inserta como la usuaria de la sesión y devuelve el comentario',
-        () async {
-      useResponse(commentRow('c1'));
-      await signIn();
+    test(
+      'inserta como la usuaria de la sesión y devuelve el comentario',
+      () async {
+        useResponse(commentRow('c1'));
+        await signIn();
 
-      final comment = await dataSource.insertComment(
-        postId: 'p1',
-        body: 'Te acompaño',
-      );
+        final comment = await dataSource.insertComment(
+          postId: 'p1',
+          body: 'Te acompaño',
+        );
 
-      expect(lastRequest!.method, 'POST');
-      expect(lastRequest!.url.path, '/rest/v1/comments');
-      expect(jsonDecode(lastRequest!.body), {
-        'post_id': 'p1',
-        'author_id': 'user-1',
-        'parent_comment_id': null,
-        'body': 'Te acompaño',
-      });
-      expect(lastRequest!.url.queryParameters['select'], contains('profiles'));
-      expect(comment.id, 'c1');
-      expect(comment.authorName, 'Bea');
-      expect(comment.isReply, isFalse);
-    });
+        expect(lastRequest!.method, 'POST');
+        expect(lastRequest!.url.path, '/rest/v1/comments');
+        expect(jsonDecode(lastRequest!.body), {
+          'post_id': 'p1',
+          'author_id': 'user-1',
+          'parent_comment_id': null,
+          'body': 'Te acompaño',
+        });
+        expect(
+          lastRequest!.url.queryParameters['select'],
+          contains('profiles'),
+        );
+        expect(comment.id, 'c1');
+        expect(comment.authorName, 'Bea');
+        expect(comment.isReply, isFalse);
+      },
+    );
 
     test('una respuesta viaja con el comentario al que responde', () async {
       useResponse(commentRow('r1', parent: 'c1'));
@@ -291,18 +297,85 @@ void main() {
       expect(lastRequest, isNull);
     });
 
-    test('si el servidor rechaza el comentario lanza ServerException',
-        () async {
-      useResponse({
-        'code': '23514',
-        'message': 'comments_body_length',
-      }, status: 400);
+    test(
+      'si el servidor rechaza el comentario lanza ServerException',
+      () async {
+        useResponse({
+          'code': '23514',
+          'message': 'comments_body_length',
+        }, status: 400);
+        await signIn();
+
+        await expectLater(
+          dataSource.insertComment(postId: 'p1', body: 'Hola'),
+          throwsA(isA<app.ServerException>()),
+        );
+      },
+    );
+  });
+
+  group('reacciones', () {
+    test('upsertReaction guarda una sola reacción por publicación', () async {
+      useResponse([]);
       await signIn();
 
-      await expectLater(
-        dataSource.insertComment(postId: 'p1', body: 'Hola'),
-        throwsA(isA<app.ServerException>()),
-      );
+      await dataSource.upsertReaction(postId: 'p1', reactionType: 'support');
+
+      expect(lastRequest!.method, 'POST');
+      expect(lastRequest!.url.path, '/rest/v1/reactions');
+      expect(jsonDecode(lastRequest!.body), {
+        'user_id': 'user-1',
+        'post_id': 'p1',
+        'reaction_type': 'support',
+      });
+      // El upsert resuelve el conflicto en lugar de fallar.
+      expect(lastRequest!.headers['Prefer'], contains('resolution=merge'));
     });
+
+    test('deleteReaction borra solo la de la usuaria', () async {
+      useResponse([]);
+      await signIn();
+
+      await dataSource.deleteReaction('p1');
+
+      expect(lastRequest!.method, 'DELETE');
+      expect(lastRequest!.url.path, '/rest/v1/reactions');
+      expect(lastRequest!.url.queryParameters['user_id'], 'eq.user-1');
+      expect(lastRequest!.url.queryParameters['post_id'], 'eq.p1');
+    });
+
+    test('sin sesión no llama al servidor', () async {
+      useResponse([]);
+
+      await expectLater(
+        dataSource.upsertReaction(postId: 'p1', reactionType: 'support'),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      await expectLater(
+        dataSource.deleteReaction('p1'),
+        throwsA(isA<app.UnauthenticatedException>()),
+      );
+      expect(lastRequest, isNull);
+    });
+  });
+
+  test('el feed trae la reacción de la usuaria', () async {
+    useResponse([
+      {...feedRow('p1'), 'my_reaction': 'thanks'},
+    ]);
+
+    final posts = await dataSource.fetchPosts(offset: 0, limit: 20);
+
+    expect(posts.single.myReaction, ReactionType.thanks);
+  });
+
+  test('una reacción desconocida se lee como ninguna', () async {
+    useResponse([
+      {...feedRow('p1'), 'my_reaction': 'abrazo'},
+    ]);
+
+    final posts = await dataSource.fetchPosts(offset: 0, limit: 20);
+
+    expect(posts.single.myReaction, isNull);
   });
 }

@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'community_category.dart';
 import 'post_type.dart';
 import 'post_visibility.dart';
+import 'reaction_type.dart';
 
 /// Una publicación de la comunidad, con lo que el feed necesita mostrar.
 class Post extends Equatable {
@@ -20,6 +21,9 @@ class Post extends Equatable {
   final int reactionCount;
   final int commentCount;
 
+  /// La reacción de quien consulta, o `null` si no reaccionó.
+  final ReactionType? myReaction;
+
   const Post({
     required this.id,
     required this.authorId,
@@ -32,6 +36,7 @@ class Post extends Equatable {
     this.categories = const [],
     this.reactionCount = 0,
     this.commentCount = 0,
+    this.myReaction,
   });
 
   @override
@@ -47,5 +52,6 @@ class Post extends Equatable {
     categories,
     reactionCount,
     commentCount,
+    myReaction,
   ];
 }

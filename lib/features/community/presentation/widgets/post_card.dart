@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../domain/entities/post.dart';
 import '../utils/community_format.dart';
+import 'post_reaction_bar.dart';
 
 /// Tarjeta de una publicación. En el feed muestra un extracto y abre el
 /// detalle; en el detalle ([expanded]) muestra el texto completo.
@@ -17,12 +18,17 @@ class PostCard extends StatelessWidget {
   /// que el número cambie al comentar.
   final int? commentCount;
 
+  /// Muestra las reacciones con las que se puede acompañar la publicación.
+  /// Necesita un `ReactionBloc` arriba en el árbol.
+  final bool showReactions;
+
   const PostCard({
     super.key,
     required this.post,
     this.onTap,
     this.expanded = false,
     this.commentCount,
+    this.showReactions = false,
   });
 
   @override
@@ -80,13 +86,17 @@ class PostCard extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            _Counter(
-              key: Key('post_reactions_${post.id}'),
-              icon: Icons.favorite_border_rounded,
-              count: post.reactionCount,
-              label: post.reactionCount == 1 ? 'reacción' : 'reacciones',
-            ),
-            const SizedBox(width: 16),
+            // Con las reacciones visibles el total lo lleva la barra, que es
+            // la que sabe si la usuaria acaba de reaccionar.
+            if (!showReactions) ...[
+              _Counter(
+                key: Key('post_reactions_${post.id}'),
+                icon: Icons.favorite_border_rounded,
+                count: post.reactionCount,
+                label: post.reactionCount == 1 ? 'reacción' : 'reacciones',
+              ),
+              const SizedBox(width: 16),
+            ],
             _Counter(
               key: Key('post_comments_${post.id}'),
               icon: Icons.chat_bubble_outline_rounded,
@@ -95,6 +105,10 @@ class PostCard extends StatelessWidget {
             ),
           ],
         ),
+        if (showReactions) ...[
+          const SizedBox(height: 10),
+          PostReactionBar(post: post),
+        ],
       ],
     );
 

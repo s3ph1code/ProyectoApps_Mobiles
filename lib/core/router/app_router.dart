@@ -30,6 +30,7 @@ import '../../features/community/presentation/bloc/create_post_event.dart';
 import '../../features/community/presentation/bloc/feed_bloc.dart';
 import '../../features/community/presentation/bloc/feed_event.dart';
 import '../../features/community/presentation/bloc/post_detail_bloc.dart';
+import '../../features/community/presentation/bloc/reaction_bloc.dart';
 import '../../features/community/presentation/bloc/post_detail_event.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
 import '../../features/community/presentation/pages/feed_page.dart';
@@ -220,8 +221,13 @@ class AppRouter {
         ),
         GoRoute(
           path: AppRoutes.community,
-          builder: (context, state) => BlocProvider(
-            create: (_) => sl<FeedBloc>()..add(const FeedRequested()),
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<FeedBloc>()..add(const FeedRequested()),
+              ),
+              BlocProvider(create: (_) => sl<ReactionBloc>()),
+            ],
             child: const FeedPage(),
           ),
         ),
@@ -246,6 +252,7 @@ class AppRouter {
                   create: (_) =>
                       sl<CommentsBloc>()..add(CommentsRequested(postId)),
                 ),
+                BlocProvider(create: (_) => sl<ReactionBloc>()),
               ],
               child: PostDetailPage(postId: postId),
             );

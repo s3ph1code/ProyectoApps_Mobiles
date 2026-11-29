@@ -1,6 +1,7 @@
 import '../../domain/entities/post.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
+import '../../domain/entities/reaction_type.dart';
 import 'community_category_model.dart';
 
 /// Una fila de la vista `post_feed`.
@@ -17,6 +18,7 @@ class PostModel extends Post {
     super.categories,
     super.reactionCount,
     super.commentCount,
+    super.myReaction,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +41,7 @@ class PostModel extends Post {
           : const [],
       reactionCount: (json['reaction_count'] as num?)?.toInt() ?? 0,
       commentCount: (json['comment_count'] as num?)?.toInt() ?? 0,
+      myReaction: ReactionType.fromCode(json['my_reaction'] as String?),
     );
   }
 }

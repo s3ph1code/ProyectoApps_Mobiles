@@ -38,12 +38,16 @@ import 'package:doulapp/features/community/domain/entities/post.dart';
 import 'package:doulapp/features/community/domain/entities/post_comment.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 import 'package:doulapp/features/community/presentation/bloc/comments_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/comments_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/comments_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/create_post_state.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_state.dart';
@@ -152,6 +156,23 @@ class MockPostDetailBloc extends MockBloc<PostDetailEvent, PostDetailState>
 
 class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
     implements CommentsBloc {}
+
+class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
+    implements ReactionBloc {}
+
+/// Un ReactionBloc con una reacción puesta: así la barra se mide con el chip
+/// elegido, que es el estado más ancho.
+MockReactionBloc reactionBlocConReaccion(String postId) {
+  final bloc = MockReactionBloc();
+  when(() => bloc.state).thenReturn(
+    ReactionState(
+      changed: {
+        postId: const PostReaction(mine: ReactionType.same, count: 1280),
+      },
+    ),
+  );
+  return bloc;
+}
 
 class MockCreatePostBloc extends MockBloc<CreatePostEvent, CreatePostState>
     implements CreatePostBloc {}
@@ -580,7 +601,15 @@ void main() {
       );
       await pumpOnPhone(
         tester,
-        BlocProvider<FeedBloc>.value(value: bloc, child: const FeedPage()),
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<FeedBloc>.value(value: bloc),
+            BlocProvider<ReactionBloc>.value(
+              value: reactionBlocConReaccion('p1'),
+            ),
+          ],
+          child: const FeedPage(),
+        ),
       );
       expect(tester.takeException(), isNull);
     });
@@ -627,6 +656,9 @@ void main() {
           providers: [
             BlocProvider<PostDetailBloc>.value(value: bloc),
             BlocProvider<CommentsBloc>.value(value: commentsBloc),
+            BlocProvider<ReactionBloc>.value(
+              value: reactionBlocConReaccion('p1'),
+            ),
           ],
           child: const PostDetailPage(postId: 'p1'),
         ),

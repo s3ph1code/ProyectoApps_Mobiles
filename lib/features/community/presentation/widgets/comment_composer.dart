@@ -120,13 +120,13 @@ class _CommentComposerState extends State<CommentComposer> {
                             required isFocused,
                             maxLength,
                           }) => currentLength < 900
-                              ? null
-                              : Text(
-                                  '$currentLength/${maxLength ?? ''}',
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: AppColors.inkSoft,
-                                  ),
-                                ),
+                          ? null
+                          : Text(
+                              '$currentLength/${maxLength ?? ''}',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.inkSoft,
+                              ),
+                            ),
                       decoration: InputDecoration(
                         hintText: replyingTo == null
                             ? 'Escribe un comentario'

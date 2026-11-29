@@ -10,6 +10,7 @@ import '../bloc/feed_event.dart';
 import '../bloc/feed_state.dart';
 import '../widgets/community_message_view.dart';
 import '../widgets/post_card.dart';
+import '../widgets/reaction_notice_listener.dart';
 
 /// «Comunidad»: lo que comparten otras madres, filtrable por categoría.
 class FeedPage extends StatelessWidget {
@@ -34,23 +35,25 @@ class FeedPage extends StatelessWidget {
         label: const Text('Escribir'),
       ),
       body: SafeArea(
-        child: BlocBuilder<FeedBloc, FeedState>(
-          builder: (context, state) => switch (state) {
-            FeedInitial() || FeedLoading() => const Center(
-              key: Key('feed_loading'),
-              child: CircularProgressIndicator(),
-            ),
-            FeedFailure(:final message) => CommunityMessageView(
-              icon: Icons.cloud_off_rounded,
-              title: 'No pudimos cargar la comunidad',
-              message: message,
-              actionLabel: 'Reintentar',
-              actionKey: const Key('feed_retry_button'),
-              onAction: () =>
-                  context.read<FeedBloc>().add(const FeedRequested()),
-            ),
-            FeedLoaded() => _FeedView(state: state),
-          },
+        child: ReactionNoticeListener(
+          child: BlocBuilder<FeedBloc, FeedState>(
+            builder: (context, state) => switch (state) {
+              FeedInitial() || FeedLoading() => const Center(
+                key: Key('feed_loading'),
+                child: CircularProgressIndicator(),
+              ),
+              FeedFailure(:final message) => CommunityMessageView(
+                icon: Icons.cloud_off_rounded,
+                title: 'No pudimos cargar la comunidad',
+                message: message,
+                actionLabel: 'Reintentar',
+                actionKey: const Key('feed_retry_button'),
+                onAction: () =>
+                    context.read<FeedBloc>().add(const FeedRequested()),
+              ),
+              FeedLoaded() => _FeedView(state: state),
+            },
+          ),
         ),
       ),
     );
@@ -110,6 +113,7 @@ class _FeedView extends StatelessWidget {
                         return PostCard(
                           key: Key('feed_post_${post.id}'),
                           post: post,
+                          showReactions: true,
                           onTap: () =>
                               context.push(AppRoutes.postDetailPath(post.id)),
                         );

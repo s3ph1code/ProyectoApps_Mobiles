@@ -7,6 +7,7 @@ import 'package:doulapp/features/community/data/models/post_model.dart';
 import 'package:doulapp/features/community/data/repositories/community_repository_impl.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -154,5 +155,31 @@ void main() {
     final result = await repository.addComment(postId: 'p1', body: 'Hola');
 
     expect(result, const Left(UnauthenticatedFailure()));
+  });
+
+  test('setReaction envía el código que entiende la base', () async {
+    when(
+      () => dataSource.upsertReaction(postId: 'p1', reactionType: 'same'),
+    ).thenAnswer((_) async {});
+
+    final result = await repository.setReaction(
+      postId: 'p1',
+      type: ReactionType.same,
+    );
+
+    expect(result.isRight(), isTrue);
+    verify(
+      () => dataSource.upsertReaction(postId: 'p1', reactionType: 'same'),
+    ).called(1);
+  });
+
+  test('removeReaction sin red → NetworkFailure', () async {
+    when(
+      () => dataSource.deleteReaction(any()),
+    ).thenThrow(const NetworkException('sin red'));
+
+    final result = await repository.removeReaction('p1');
+
+    expect(result, const Left(NetworkFailure()));
   });
 }

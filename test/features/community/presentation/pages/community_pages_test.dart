@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:doulapp/core/error/failures.dart';
 import 'package:doulapp/core/router/app_router.dart';
 import 'package:doulapp/features/community/domain/entities/post_comment.dart';
+import 'package:doulapp/features/community/domain/entities/reaction_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_type.dart';
 import 'package:doulapp/features/community/domain/entities/post_visibility.dart';
 import 'package:doulapp/features/community/presentation/bloc/comments_bloc.dart';
@@ -14,6 +15,9 @@ import 'package:doulapp/features/community/presentation/bloc/feed_bloc.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/feed_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_bloc.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_event.dart';
+import 'package:doulapp/features/community/presentation/bloc/reaction_state.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_event.dart';
 import 'package:doulapp/features/community/presentation/bloc/post_detail_state.dart';
 import 'package:doulapp/features/community/presentation/pages/create_post_page.dart';
@@ -39,6 +43,9 @@ class MockCreatePostBloc extends MockBloc<CreatePostEvent, CreatePostState>
 class MockCommentsBloc extends MockBloc<CommentsEvent, CommentsState>
     implements CommentsBloc {}
 
+class MockReactionBloc extends MockBloc<ReactionEvent, ReactionState>
+    implements ReactionBloc {}
+
 void usePhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -51,12 +58,18 @@ void main() {
     registerFallbackValue(const PostDetailRequested(''));
     registerFallbackValue(const CreatePostStarted());
     registerFallbackValue(const CommentsRequested(''));
+    registerFallbackValue(const ReactionNoticeDismissed());
   });
 
   group('FeedPage', () {
     late MockFeedBloc bloc;
+    late MockReactionBloc reactionBloc;
 
-    setUp(() => bloc = MockFeedBloc());
+    setUp(() {
+      bloc = MockFeedBloc();
+      reactionBloc = MockReactionBloc();
+      when(() => reactionBloc.state).thenReturn(const ReactionState());
+    });
 
     /// [composerResult] es lo que devuelve la pantalla «Escribir» al cerrarse.
     Widget build({bool? composerResult}) {
@@ -65,8 +78,11 @@ void main() {
         routes: [
           GoRoute(
             path: AppRoutes.community,
-            builder: (_, _) => BlocProvider<FeedBloc>.value(
-              value: bloc,
+            builder: (_, _) => MultiBlocProvider(
+              providers: [
+                BlocProvider<FeedBloc>.value(value: bloc),
+                BlocProvider<ReactionBloc>.value(value: reactionBloc),
+              ],
               child: const FeedPage(),
             ),
           ),
@@ -254,6 +270,75 @@ void main() {
       verify(() => bloc.add(const FeedCategorySelected(null))).called(1);
     });
 
+    testWidgets('se puede reaccionar desde el feed', (tester) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+
+      await tester.pumpWidget(build());
+
+      expect(find.text('Te apoyo'), findsNWidgets(2));
+      expect(find.text('Gracias'), findsNWidgets(2));
+      expect(find.text('Me pasa igual'), findsNWidgets(2));
+
+      await tester.tap(find.byKey(const Key('post_reaction_support_p1')));
+
+      final post = loaded().posts.first;
+      verify(
+        () => reactionBloc.add(
+          ReactionToggled(post: post, type: ReactionType.support),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('el total muestra la reacción recién hecha, no la del feed', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      when(() => reactionBloc.state).thenReturn(
+        const ReactionState(
+          changed: {'p1': PostReaction(mine: ReactionType.same, count: 9)},
+        ),
+      );
+
+      await tester.pumpWidget(build());
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('post_reactions_p1')),
+          matching: find.text('9'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('si la reacción no se pudo guardar avisa una sola vez', (
+      tester,
+    ) async {
+      usePhone(tester);
+      when(() => bloc.state).thenReturn(loaded());
+      whenListen(
+        reactionBloc,
+        Stream.fromIterable([
+          const ReactionState(),
+          const ReactionState(
+            noticeMessage:
+                'No pudimos guardar tu reacción. Inténtalo de nuevo.',
+          ),
+        ]),
+        initialState: const ReactionState(),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.pump();
+
+      expect(
+        find.text('No pudimos guardar tu reacción. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      verify(() => reactionBloc.add(const ReactionNoticeDismissed())).called(1);
+    });
+
     testWidgets('salir de «Escribir» sin publicar no recarga', (tester) async {
       usePhone(tester);
       when(() => bloc.state).thenReturn(loaded());
@@ -271,13 +356,16 @@ void main() {
   group('PostDetailPage', () {
     late MockPostDetailBloc bloc;
     late MockCommentsBloc commentsBloc;
+    late MockReactionBloc reactionBloc;
 
     setUp(() {
       bloc = MockPostDetailBloc();
       commentsBloc = MockCommentsBloc();
-      when(() => commentsBloc.state).thenReturn(
-        const CommentsLoaded(postId: 'p0', comments: []),
-      );
+      reactionBloc = MockReactionBloc();
+      when(
+        () => commentsBloc.state,
+      ).thenReturn(const CommentsLoaded(postId: 'p0', comments: []));
+      when(() => reactionBloc.state).thenReturn(const ReactionState());
     });
 
     Widget build() => MaterialApp(
@@ -285,6 +373,7 @@ void main() {
         providers: [
           BlocProvider<PostDetailBloc>.value(value: bloc),
           BlocProvider<CommentsBloc>.value(value: commentsBloc),
+          BlocProvider<ReactionBloc>.value(value: reactionBloc),
         ],
         child: const PostDetailPage(postId: 'p0'),
       ),
@@ -296,7 +385,10 @@ void main() {
       bool isSending = false,
     }) => CommentsLoaded(
       postId: 'p0',
-      comments: [makeComment('c1'), makeComment('r1', parent: 'c1')],
+      comments: [
+        makeComment('c1'),
+        makeComment('r1', parent: 'c1'),
+      ],
       replyingTo: replyingTo,
       isSending: isSending,
     );
@@ -358,9 +450,7 @@ void main() {
 
     testWidgets('escribir y enviar manda el comentario', (tester) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       when(() => commentsBloc.state).thenReturn(conversacion());
 
       await tester.pumpWidget(build());
@@ -377,9 +467,7 @@ void main() {
 
     testWidgets('un comentario en blanco no se envía', (tester) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       when(() => commentsBloc.state).thenReturn(conversacion());
 
       await tester.pumpWidget(build());
@@ -393,9 +481,7 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       when(() => commentsBloc.state).thenReturn(conversacion());
 
       await tester.pumpWidget(build());
@@ -414,9 +500,7 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       when(
         () => commentsBloc.state,
       ).thenReturn(conversacion(replyingTo: makeComment('c1')));
@@ -427,19 +511,13 @@ void main() {
 
       await tester.tap(find.byKey(const Key('comment_reply_cancel')));
 
-      verify(
-        () => commentsBloc.add(const CommentReplyCancelled()),
-      ).called(1);
+      verify(() => commentsBloc.add(const CommentReplyCancelled())).called(1);
     });
 
     testWidgets('mientras envía no se puede enviar otra vez', (tester) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
-      when(
-        () => commentsBloc.state,
-      ).thenReturn(conversacion(isSending: true));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => commentsBloc.state).thenReturn(conversacion(isSending: true));
 
       await tester.pumpWidget(build());
 
@@ -451,9 +529,7 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       whenListen(
         commentsBloc,
         Stream.fromIterable([
@@ -486,9 +562,7 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
-      when(
-        () => bloc.state,
-      ).thenReturn(PostDetailLoaded(post: makePost('p0')));
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: makePost('p0')));
       when(
         () => commentsBloc.state,
       ).thenReturn(const CommentsFailure('No hay conexión.'));
@@ -496,8 +570,21 @@ void main() {
       await tester.pumpWidget(build());
       await tester.tap(find.byKey(const Key('comments_retry')));
 
+      verify(() => commentsBloc.add(const CommentsRequested('p0'))).called(1);
+    });
+
+    testWidgets('en el detalle también se puede reaccionar', (tester) async {
+      usePhone(tester);
+      final post = makePost('p0', myReaction: ReactionType.thanks);
+      when(() => bloc.state).thenReturn(PostDetailLoaded(post: post));
+
+      await tester.pumpWidget(build());
+      await tester.tap(find.byKey(const Key('post_reaction_same_p0')));
+
       verify(
-        () => commentsBloc.add(const CommentsRequested('p0')),
+        () => reactionBloc.add(
+          ReactionToggled(post: post, type: ReactionType.same),
+        ),
       ).called(1);
     });
 

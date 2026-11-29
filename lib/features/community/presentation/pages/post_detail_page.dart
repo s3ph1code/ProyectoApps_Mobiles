@@ -13,6 +13,7 @@ import '../widgets/comment_composer.dart';
 import '../widgets/comment_tile.dart';
 import '../widgets/community_message_view.dart';
 import '../widgets/post_card.dart';
+import '../widgets/reaction_notice_listener.dart';
 
 /// Una publicación completa, sus comentarios y el cuadro para participar.
 class PostDetailPage extends StatelessWidget {
@@ -26,27 +27,29 @@ class PostDetailPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Publicación')),
       // El cuadro de comentar sube con el teclado.
       body: SafeArea(
-        child: BlocBuilder<PostDetailBloc, PostDetailState>(
-          builder: (context, state) => switch (state) {
-            PostDetailLoading() => const Center(
-              key: Key('post_detail_loading'),
-              child: CircularProgressIndicator(),
-            ),
-            PostDetailFailure(:final message) => CommunityMessageView(
-              icon: Icons.cloud_off_rounded,
-              title: 'No pudimos abrir la publicación',
-              message: message,
-              actionLabel: 'Reintentar',
-              actionKey: const Key('post_detail_retry'),
-              onAction: () => context.read<PostDetailBloc>().add(
-                PostDetailRequested(postId),
+        child: ReactionNoticeListener(
+          child: BlocBuilder<PostDetailBloc, PostDetailState>(
+            builder: (context, state) => switch (state) {
+              PostDetailLoading() => const Center(
+                key: Key('post_detail_loading'),
+                child: CircularProgressIndicator(),
               ),
-            ),
-            PostDetailLoaded(:final post) => _PostWithComments(
-              postId: postId,
-              post: post,
-            ),
-          },
+              PostDetailFailure(:final message) => CommunityMessageView(
+                icon: Icons.cloud_off_rounded,
+                title: 'No pudimos abrir la publicación',
+                message: message,
+                actionLabel: 'Reintentar',
+                actionKey: const Key('post_detail_retry'),
+                onAction: () => context.read<PostDetailBloc>().add(
+                  PostDetailRequested(postId),
+                ),
+              ),
+              PostDetailLoaded(:final post) => _PostWithComments(
+                postId: postId,
+                post: post,
+              ),
+            },
+          ),
         ),
       ),
     );
@@ -87,6 +90,7 @@ class _PostWithComments extends StatelessWidget {
                   PostCard(
                     post: post,
                     expanded: true,
+                    showReactions: true,
                     commentCount: loaded?.comments.length,
                   ),
                   const SizedBox(height: 24),
