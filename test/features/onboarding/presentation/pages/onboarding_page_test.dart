@@ -15,7 +15,7 @@ void main() {
         ),
         GoRoute(
           path: AppRoutes.postAuth,
-          builder: (_, _) => const Scaffold(body: Text('Pantalla Perfil')),
+          builder: (_, _) => const Scaffold(body: Text('Pantalla Inicio')),
         ),
       ],
     );
@@ -54,7 +54,7 @@ void main() {
     expect(find.text('Continuar'), findsNothing);
 
     await next(tester);
-    expect(find.text('Pantalla Perfil'), findsOneWidget);
+    expect(find.text('Pantalla Inicio'), findsOneWidget);
   });
 
   testWidgets('también se puede avanzar deslizando', (tester) async {
@@ -75,6 +75,6 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding_skip_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pantalla Perfil'), findsOneWidget);
+    expect(find.text('Pantalla Inicio'), findsOneWidget);
   });
 }

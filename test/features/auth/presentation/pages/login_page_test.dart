@@ -51,9 +51,9 @@ void main() {
           ),
         ),
         GoRoute(
-          path: AppRoutes.profile,
+          path: AppRoutes.home,
           builder: (_, _) => const Scaffold(
-            body: Center(child: Text('Pantalla Perfil')),
+            body: Center(child: Text('Pantalla Inicio')),
           ),
         ),
       ],
@@ -114,7 +114,7 @@ void main() {
   );
 
   testWidgets(
-    'navega a /profile cuando se emite LoginSuccess',
+    'navega al inicio cuando se emite LoginSuccess',
     (tester) async {
       final controller = StreamController<LoginState>.broadcast();
       addTearDown(controller.close);
@@ -130,7 +130,7 @@ void main() {
       controller.add(const LoginSuccess(user));
       await tester.pumpAndSettle();
 
-      expect(find.text('Pantalla Perfil'), findsOneWidget);
+      expect(find.text('Pantalla Inicio'), findsOneWidget);
     },
   );
 

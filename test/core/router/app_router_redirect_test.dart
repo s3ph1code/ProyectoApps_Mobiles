@@ -44,25 +44,36 @@ void main() {
   });
 
   group('con sesión', () {
-    test('no vuelve al inicio de sesión', () {
+    test('tras iniciar sesión llega a la pantalla de inicio', () {
+      expect(AppRoutes.postAuth, AppRoutes.home);
+    });
+
+    test('no se queda en el inicio de sesión ni en recuperar contraseña', () {
+      for (final route in [AppRoutes.login, AppRoutes.forgotPassword]) {
+        expect(
+          AppRouter.redirectFor(isAuthenticated: true, location: route),
+          AppRoutes.home,
+          reason: route,
+        );
+      }
+    });
+
+    test('al crear la cuenta (también con Google) pasa por la bienvenida', () {
       expect(
         AppRouter.redirectFor(
           isAuthenticated: true,
-          location: AppRoutes.login,
+          location: AppRoutes.register,
         ),
-        AppRoutes.profile,
+        AppRoutes.onboarding,
       );
-      expect(AppRoutes.postAuth, AppRoutes.profile);
     });
 
-    test('deja ver el inicio, el perfil, el onboarding y el registro en curso',
-        () {
+    test('deja ver el inicio, el perfil y el onboarding', () {
       for (final route in [
         AppRoutes.splash,
         AppRoutes.home,
         AppRoutes.profile,
         AppRoutes.onboarding,
-        AppRoutes.register,
       ]) {
         expect(
           AppRouter.redirectFor(isAuthenticated: true, location: route),

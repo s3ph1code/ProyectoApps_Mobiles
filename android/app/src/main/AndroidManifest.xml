@@ -24,7 +24,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Retorno del flujo OAuth (Google/Facebook) por deep link.
+            <!-- El deep link de OAuth lo lee Supabase (app_links); si Flutter
+                 también lo enviara al router, go_router intentaría abrir
+                 «/?code=…» como si fuera una pantalla. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false" />
+            <!-- Retorno del flujo OAuth (Google) por deep link.
                  Debe coincidir con SupabaseConfig.oauthRedirect. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
