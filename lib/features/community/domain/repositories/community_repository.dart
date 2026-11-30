@@ -4,6 +4,8 @@ import '../../../../core/error/failures.dart';
 import '../entities/community_category.dart';
 import '../entities/post.dart';
 import '../entities/post_comment.dart';
+import '../entities/post_image.dart';
+import '../entities/post_media_item.dart';
 import '../entities/post_type.dart';
 import '../entities/post_visibility.dart';
 import '../entities/reaction_type.dart';
@@ -74,5 +76,12 @@ abstract class CommunityRepository {
     required String body,
     required PostVisibility visibility,
     required List<String> categoryIds,
+  });
+
+  /// Sube imágenes al almacenamiento y las enlaza a la publicación mediante
+  /// `media_assets` y `post_media`.
+  Future<Either<Failure, List<PostMediaItem>>> uploadPostMedia({
+    required String postId,
+    required List<PostImage> images,
   });
 }

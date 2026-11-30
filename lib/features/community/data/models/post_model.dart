@@ -3,6 +3,7 @@ import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
 import '../../domain/entities/reaction_type.dart';
 import 'community_category_model.dart';
+import 'post_media_model.dart';
 
 /// Una fila de la vista `post_feed`.
 class PostModel extends Post {
@@ -16,13 +17,18 @@ class PostModel extends Post {
     required super.visibility,
     required super.createdAt,
     super.categories,
+    super.media,
     super.reactionCount,
     super.commentCount,
     super.myReaction,
   });
 
-  factory PostModel.fromJson(Map<String, dynamic> json) {
+  factory PostModel.fromJson(
+    Map<String, dynamic> json, {
+    String Function(String storageKey)? resolveMediaUrl,
+  }) {
     final categories = json['categories'];
+    final media = json['media'];
 
     return PostModel(
       id: json['id'] as String,
@@ -37,6 +43,17 @@ class PostModel extends Post {
           ? categories
                 .whereType<Map<String, dynamic>>()
                 .map(CommunityCategoryModel.fromJson)
+                .toList()
+          : const [],
+      media: media is List
+          ? media
+                .whereType<Map<String, dynamic>>()
+                .map(
+                  (row) => PostMediaModel.fromJson(
+                    row,
+                    resolveUrl: resolveMediaUrl,
+                  ),
+                )
                 .toList()
           : const [],
       reactionCount: (json['reaction_count'] as num?)?.toInt() ?? 0,

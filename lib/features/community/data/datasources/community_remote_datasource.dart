@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/error/exceptions.dart';
+import '../../domain/entities/post_image.dart';
 import '../models/community_category_model.dart';
 import '../models/post_comment_model.dart';
+import '../models/post_media_model.dart';
 import '../models/post_model.dart';
 
 abstract class CommunityRemoteDataSource {
@@ -77,6 +79,13 @@ abstract class CommunityRemoteDataSource {
     required String visibility,
     required List<String> categoryIds,
   });
+
+  /// Sube imágenes al bucket `post-media`, inserta en `media_assets` y las
+  /// enlaza en `post_media`. Lanza [UnauthenticatedException] si no hay sesión.
+  Future<List<PostMediaModel>> uploadPostMedia({
+    required String postId,
+    required List<PostImage> images,
+  });
 }
 
 class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
@@ -120,7 +129,11 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
           .order('created_at', ascending: false)
           .range(offset, offset + limit - 1);
 
-      return rows.map(PostModel.fromJson).toList();
+      return rows
+          .map(
+            (row) => PostModel.fromJson(row, resolveMediaUrl: _resolveMediaUrl),
+          )
+          .toList();
     });
   }
 
@@ -136,7 +149,7 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
 
       if (rows.isEmpty) throw const NotFoundException();
 
-      return PostModel.fromJson(rows.first);
+      return PostModel.fromJson(rows.first, resolveMediaUrl: _resolveMediaUrl);
     });
   }
 
@@ -242,7 +255,11 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
           .eq('status', 'published');
 
       final byId = {
-        for (final row in rows) row['id'] as String: PostModel.fromJson(row),
+        for (final row in rows)
+          row['id'] as String: PostModel.fromJson(
+            row,
+            resolveMediaUrl: _resolveMediaUrl,
+          ),
       };
       return [
         for (final id in ids)
@@ -360,6 +377,75 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
     });
   }
 
+  static const _postMediaBucket = 'post-media';
+  static const _mediaExtensions = {'image/jpeg': 'jpg', 'image/png': 'png'};
+
+  @override
+  Future<List<PostMediaModel>> uploadPostMedia({
+    required String postId,
+    required List<PostImage> images,
+  }) {
+    return _guard(() async {
+      final userId = _requireUserId();
+      final bucket = client.storage.from(_postMediaBucket);
+      final uploaded = <PostMediaModel>[];
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+
+      for (var i = 0; i < images.length; i++) {
+        final image = images[i];
+        final ext = _mediaExtensions[image.mimeType] ?? 'jpg';
+        final storageKey = '$userId/$postId/${stamp}_$i.$ext';
+
+        await bucket.uploadBinary(
+          storageKey,
+          image.bytes,
+          fileOptions: supabase.FileOptions(contentType: image.mimeType),
+        );
+
+        final assetRow = await client
+            .from('media_assets')
+            .insert({
+              'owner_id': userId,
+              'storage_key': storageKey,
+              'media_type': 'image',
+              'mime_type': image.mimeType,
+              'size_bytes': image.bytes.length,
+            })
+            .select('id, storage_key, mime_type, size_bytes')
+            .single();
+
+        final mediaId = assetRow['id'] as String;
+
+        await client.from('post_media').insert({
+          'post_id': postId,
+          'media_id': mediaId,
+          'position': i,
+        });
+
+        uploaded.add(
+          PostMediaModel(
+            id: mediaId,
+            url: bucket.getPublicUrl(storageKey),
+            storageKey: storageKey,
+            mimeType: assetRow['mime_type'] as String? ?? image.mimeType,
+            sizeBytes:
+                (assetRow['size_bytes'] as num?)?.toInt() ?? image.bytes.length,
+            position: i,
+          ),
+        );
+      }
+
+      return uploaded;
+    });
+  }
+
+  String _resolveMediaUrl(String storageKey) {
+    if (storageKey.startsWith('http://') || storageKey.startsWith('https://')) {
+      return storageKey;
+    }
+    return client.storage.from(_postMediaBucket).getPublicUrl(storageKey);
+  }
+
   /// Quien escribe es siempre la usuaria de la sesión: las políticas de
   /// `comments` y `reactions` exigen que la fila sea suya.
   String _requireUserId() {
@@ -374,6 +460,8 @@ class CommunityRemoteDataSourceImpl implements CommunityRemoteDataSource {
     } on supabase.AuthException catch (e) {
       throw AuthException(e.message, code: e.code ?? e.statusCode);
     } on supabase.PostgrestException catch (e) {
+      throw ServerException(e.message);
+    } on supabase.StorageException catch (e) {
       throw ServerException(e.message);
     } on SocketException catch (e) {
       throw NetworkException(e.message);
