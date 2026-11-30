@@ -1,3 +1,6 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -62,6 +65,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.home),
         title: const Text('¿Cómo te sientes hoy?'),
         actions: [
           TextButton(
@@ -108,7 +112,11 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
               key: const Key('mood_error'),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                ),
                 borderRadius: BorderRadius.circular(AppRadii.md),
                 border: Border.all(color: AppColors.error),
               ),
@@ -119,10 +127,14 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
             ),
             const SizedBox(height: 16),
           ],
-          Row(
+          Wrap(
+            spacing: 4,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
             children: [
               for (final option in moodOptions)
-                Expanded(
+                SizedBox(
+                  width: 68,
                   child: _MoodOption(
                     key: Key('mood_option_${option.score}'),
                     label: option.label,
@@ -152,6 +164,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
           const SizedBox(height: 16),
           ElevatedButton(
             key: const Key('mood_save_button'),
+            style: doulappPrimaryButtonStyle(),
             onPressed: isSaving ? null : _submit,
             child: isSaving
                 ? const SizedBox(
@@ -224,7 +237,7 @@ class _MoodOption extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                maxLines: 2,
                 style: textTheme.labelSmall?.copyWith(
                   fontSize: 11,
                   color: selected ? AppColors.sageDark : AppColors.inkSoft,
@@ -281,6 +294,7 @@ class _SuccessView extends StatelessWidget {
           const Spacer(),
           ElevatedButton(
             key: const Key('mood_done_button'),
+            style: doulappPrimaryButtonStyle(),
             onPressed: onDone,
             child: const Text('Listo'),
           ),

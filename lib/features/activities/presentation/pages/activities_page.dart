@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -47,6 +49,7 @@ class ActivitiesPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.home),
         title: const Text('Microdescansos'),
         actions: [
           IconButton(
@@ -60,18 +63,20 @@ class ActivitiesPage extends StatelessWidget {
       body: savedBloc != null
           ? BlocListener<SavedActivitiesBloc, SavedActivitiesState>(
               listenWhen: (previous, current) =>
-                  current is SavedActivitiesLoaded && current.noticeMessage != null,
+                  current is SavedActivitiesLoaded &&
+                  current.noticeMessage != null,
               listener: (context, state) {
-                if (state is SavedActivitiesLoaded && state.noticeMessage != null) {
+                if (state is SavedActivitiesLoaded &&
+                    state.noticeMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(state.noticeMessage!),
                       duration: const Duration(seconds: 3),
                     ),
                   );
-                  context
-                      .read<SavedActivitiesBloc>()
-                      .add(const SavedActivitiesNoticeDismissed());
+                  context.read<SavedActivitiesBloc>().add(
+                    const SavedActivitiesNoticeDismissed(),
+                  );
                 }
               },
               child: body,
@@ -226,7 +231,11 @@ class _ActivityCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+            ),
             borderRadius: BorderRadius.circular(AppRadii.md),
             border: Border.all(color: AppColors.lineSoft),
           ),
@@ -379,7 +388,11 @@ class _ErrorView extends StatelessWidget {
             key: const Key('activities_error'),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),

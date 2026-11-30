@@ -93,7 +93,7 @@ class SocialAuthButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.full),
           onTap: onPressed,
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

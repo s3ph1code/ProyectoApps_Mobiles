@@ -1,3 +1,6 @@
+import '../widgets/session_audio.dart';
+import '../../../../core/widgets/doulapp_glass.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -30,14 +33,20 @@ class ActivitySessionPage extends StatelessWidget {
           }
         }
       },
-      builder: (context, state) => switch (state) {
-        ActivitySessionInitial() ||
-        ActivitySessionStarting() =>
-          const _LoadingSessionView(),
-        ActivitySessionActive() => _ActiveSessionView(state: state),
-        ActivitySessionCompleted() => _CompletedSessionView(state: state),
-        ActivitySessionAbandonedState() => const SizedBox.shrink(),
-      },
+      builder: (context, state) => SessionAudio(
+        state: state,
+        activity: activity,
+        builder: (audioControl) => switch (state) {
+          ActivitySessionInitial() ||
+          ActivitySessionStarting() => const _LoadingSessionView(),
+          ActivitySessionActive() => _ActiveSessionView(
+            state: state,
+            audioControl: audioControl,
+          ),
+          ActivitySessionCompleted() => _CompletedSessionView(state: state),
+          ActivitySessionAbandonedState() => const SizedBox.shrink(),
+        },
+      ),
     );
   }
 }
@@ -58,7 +67,8 @@ class _LoadingSessionView extends StatelessWidget {
 class _ActiveSessionView extends StatelessWidget {
   final ActivitySessionActive state;
 
-  const _ActiveSessionView({required this.state});
+  final Widget audioControl;
+  const _ActiveSessionView({required this.state, required this.audioControl});
 
   static String _formatTime(int totalSeconds) {
     final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
@@ -83,17 +93,14 @@ class _ActiveSessionView extends StatelessWidget {
             children: [
               Text(
                 '¿Quieres terminar tu pausa por ahora?',
-                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(sheetContext).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 10),
               Text(
                 'Está bien si no tienes más tiempo hoy. Tu bienestar se cuida momento a momento, sin culpas.',
-                style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.inkSoft,
-                  height: 1.45,
-                ),
+                style: Theme.of(sheetContext).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.inkSoft, height: 1.45),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -166,6 +173,7 @@ class _ActiveSessionView extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      audioControl,
                     ],
                   ),
                 ),
@@ -205,13 +213,17 @@ class _ActiveSessionView extends StatelessWidget {
                     children: [
                       Center(
                         child: Container(
-                          width: 160,
-                          height: 160,
+                          width: 176,
+                          height: 176,
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                            ),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.sage.withValues(alpha: 0.25),
+                              color: AppColors.sage.withValues(alpha: 0.45),
                               width: 3,
                             ),
                             boxShadow: const [
@@ -251,7 +263,11 @@ class _ActiveSessionView extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                          ),
                           borderRadius: BorderRadius.circular(AppRadii.lg),
                           border: Border.all(color: AppColors.lineSoft),
                         ),
@@ -295,6 +311,7 @@ class _ActiveSessionView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                   child: ElevatedButton(
                     key: const Key('activity_session_finish_button'),
+                    style: doulappPrimaryButtonStyle(),
                     onPressed: () {
                       context.read<ActivitySessionBloc>().add(
                         const ActivitySessionFinished(),
@@ -381,6 +398,7 @@ class _CompletedSessionView extends StatelessWidget {
                   const Spacer(),
                   ElevatedButton(
                     key: const Key('activity_session_checkin_button'),
+                    style: doulappPrimaryButtonStyle(),
                     onPressed: () => context.push(AppRoutes.moodCheckin),
                     child: const Text('Hacer un check-in de ánimo'),
                   ),

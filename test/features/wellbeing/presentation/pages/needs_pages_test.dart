@@ -186,6 +186,34 @@ void main() {
       verify(() => bloc.add(const NeedOptionsRequested())).called(1);
     });
 
+    testWidgets('al volver desde las sugerencias no se queda cargando', (
+      t,
+    ) async {
+      useSmallPhone(t);
+      whenListen(
+        bloc,
+        Stream.value(const NeedsRecommendationsReady(recommendations)),
+        initialState: const NeedsOptionsReady(
+          options: options,
+          selectedIds: {'opt-1'},
+        ),
+      );
+
+      await t.pumpWidget(buildSelection());
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(RecommendationsPage), findsOneWidget);
+      verifyNever(() => bloc.add(const NeedOptionsRequested()));
+
+      // Atrás del sistema: vuelve a «No sé qué necesito».
+      await t.binding.handlePopRoute();
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+
+      expect(find.byType(NeedsSelectionPage), findsOneWidget);
+      verify(() => bloc.add(const NeedOptionsRequested())).called(1);
+    });
+
     testWidgets('cuando llegan las recomendaciones abre su pantalla', (
       t,
     ) async {

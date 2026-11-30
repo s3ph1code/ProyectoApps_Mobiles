@@ -57,7 +57,11 @@ class _CommentComposerState extends State<CommentComposer> {
         return Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           decoration: const BoxDecoration(
-            color: AppColors.surface,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+            ),
             border: Border(top: BorderSide(color: AppColors.lineSoft)),
           ),
           child: Column(

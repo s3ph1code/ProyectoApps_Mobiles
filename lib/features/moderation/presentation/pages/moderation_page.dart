@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +22,10 @@ class ModerationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Moderación')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.profile),
+        title: const Text('Moderación'),
+      ),
       body: SafeArea(
         child: BlocBuilder<ModerationBloc, ModerationState>(
           builder: (context, state) {

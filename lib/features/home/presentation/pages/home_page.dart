@@ -190,7 +190,7 @@ class _FeatureCard extends StatelessWidget {
               colors: [
                 AppColors.sageMid,
                 AppColors.sageDeep,
-                Color(0xFF473B8C),
+                Color(0xFF7136AE),
               ],
               stops: [0, 0.62, 1],
             ),
@@ -306,27 +306,27 @@ class _MenuGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < cards.length; i += 2) {
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _MenuCard(data: cards[i])),
-              const SizedBox(width: 12),
-              Expanded(
-                child: i + 1 < cards.length
-                    ? _MenuCard(data: cards[i + 1])
-                    : const SizedBox.shrink(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide =
+            constraints.maxWidth >= 320 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+        final width = wide
+            ? (constraints.maxWidth - 12) / 2
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final data in cards)
+              SizedBox(
+                width: width,
+                child: _MenuCard(data: data),
               ),
-            ],
-          ),
-        ),
-      );
-      if (i + 2 < cards.length) rows.add(const SizedBox(height: 12));
-    }
-    return Column(children: rows);
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -348,7 +348,22 @@ class _MenuCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.fromLTRB(15, 16, 15, 17),
           decoration: BoxDecoration(
-            color: data.soon ? const Color(0x8CFFFFFF) : AppColors.surface,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: data.soon
+                  ? const [Color(0xCFFFFFFF), Color(0xAEEFE4F8)]
+                  : (data.key == 'support' || data.key == 'community'
+                        ? const [Color(0xFFFFF9FD), Color(0xFFF7D9EB)]
+                        : const [Color(0xFFFFFAFF), Color(0xFFE9D9FA)]),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x166B329C),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
             borderRadius: BorderRadius.circular(AppRadii.lg),
             border: Border.all(
               color: data.soon ? AppColors.line : AppColors.lineSoft,

@@ -168,7 +168,9 @@ class _Illustration extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final outer = constraints.biggest.shortestSide.clamp(120.0, 260.0);
+        final outer = constraints.biggest.shortestSide
+            .clamp(0.0, 270.0)
+            .toDouble();
         return Center(
           child: SizedBox(
             width: outer,
@@ -182,7 +184,25 @@ class _Illustration extends StatelessWidget {
                   AppColors.sageLight.withValues(alpha: 0.3),
                 ),
                 _circle(outer * 0.5, AppColors.sage.withValues(alpha: 0.18)),
-                Icon(icon, size: outer * 0.24, color: AppColors.sageDark),
+                Icon(icon, size: outer * 0.27, color: AppColors.sageDark),
+                Positioned(
+                  top: outer * .12,
+                  right: outer * .12,
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: outer * .11,
+                    color: const Color(0xFFE9A2CF),
+                  ),
+                ),
+                Positioned(
+                  bottom: outer * .12,
+                  left: outer * .10,
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: outer * .08,
+                    color: const Color(0xFFB188DB),
+                  ),
+                ),
               ],
             ),
           ),
@@ -195,7 +215,26 @@ class _Illustration extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: .8),
+            color,
+            const Color(0xA6C89BEF),
+          ],
+        ),
+        border: Border.all(color: const Color(0xEFFFFFFF), width: 1.4),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x225C2D92),
+            blurRadius: 24,
+            offset: Offset(0, 9),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -214,7 +253,9 @@ class _Dots extends StatelessWidget {
       children: List.generate(count, (i) {
         final selected = i == index;
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
+          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
           margin: const EdgeInsets.symmetric(horizontal: 3.5),
           width: selected ? 26 : 7,
           height: 7,

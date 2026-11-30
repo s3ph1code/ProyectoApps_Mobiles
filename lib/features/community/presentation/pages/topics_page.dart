@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -16,7 +19,10 @@ class TopicsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis temas')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.community),
+        title: const Text('Mis temas'),
+      ),
       body: SafeArea(
         child: BlocConsumer<TopicsBloc, TopicsState>(
           listenWhen: (previous, current) =>

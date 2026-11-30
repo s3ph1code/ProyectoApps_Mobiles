@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -82,7 +84,9 @@ class _ProfileContentView extends StatelessWidget {
       children: [
         Text('Perfil', style: textTheme.headlineMedium),
         const SizedBox(height: 20),
-        _Header(profile: profile, role: role),
+        DoulappGlassCard(
+          child: _Header(profile: profile, role: role),
+        ),
         const SizedBox(height: 24),
         _PrivacyPanel(onAdjust: () => context.push(AppRoutes.privacy)),
         const SizedBox(height: 16),
@@ -105,7 +109,8 @@ class _ProfileContentView extends StatelessWidget {
               icon: Icons.people_outline_rounded,
               title: 'Mi red de apoyo',
               subtitle: 'Las personas de tu confianza',
-              onTap: () => showComingSoon(context),
+              // La misma pantalla que «Red de apoyo» en Inicio.
+              onTap: () => context.go(AppRoutes.support),
             ),
             _SettingsRow(
               key: 'notifications',
@@ -198,6 +203,13 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text('Tu espacio personal', style: textTheme.bodyMedium),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const Key('profile_quick_edit'),
+          onPressed: () => context.push(AppRoutes.editProfile),
+          icon: const Icon(Icons.edit_outlined, size: 17),
+          label: const Text('Editar perfil'),
+        ),
         if (role != null) ...[
           const SizedBox(height: 10),
           Container(
@@ -360,7 +372,11 @@ class _SettingsList extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.lg),
         border: Border.all(color: AppColors.lineSoft),
       ),

@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -56,7 +59,10 @@ class MoodHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis registros')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.moodCheckin),
+        title: const Text('Mis registros'),
+      ),
       body: SafeArea(
         child: BlocBuilder<MoodHistoryBloc, MoodHistoryState>(
           builder: (context, state) => switch (state) {
@@ -111,7 +117,11 @@ class _CheckinCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.md),
         border: Border.all(color: AppColors.lineSoft),
       ),
@@ -203,7 +213,11 @@ class _ErrorView extends StatelessWidget {
             key: const Key('mood_history_error'),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),

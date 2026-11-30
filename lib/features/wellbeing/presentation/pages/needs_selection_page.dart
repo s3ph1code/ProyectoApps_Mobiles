@@ -1,3 +1,6 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,19 +17,48 @@ import '../widgets/needs_error_view.dart';
 /// «No sé qué necesito»: se eligen una o varias opciones y se continúa a las
 /// recomendaciones. La pantalla no decide nada: pregunta al BLoC si se puede
 /// continuar y le reenvía los toques.
-class NeedsSelectionPage extends StatelessWidget {
+class NeedsSelectionPage extends StatefulWidget {
   const NeedsSelectionPage({super.key});
+
+  @override
+  State<NeedsSelectionPage> createState() => _NeedsSelectionPageState();
+}
+
+class _NeedsSelectionPageState extends State<NeedsSelectionPage> {
+  /// Otra pantalla (las sugerencias, un microdescanso...) quedó encima.
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!isCurrent) {
+      _covered = true;
+      return;
+    }
+    // Al volver, el BLoC compartido sigue en «recomendaciones listas» y la
+    // selección se quedaría cargando: se vuelven a pedir las opciones.
+    if (_covered) {
+      _covered = false;
+      final bloc = context.read<NeedsBloc>();
+      if (bloc.state is NeedsRecommendationsReady) {
+        bloc.add(const NeedOptionsRequested());
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('No sé qué necesito')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.home),
+        title: const Text('No sé qué necesito'),
+      ),
       body: SafeArea(
         child: BlocConsumer<NeedsBloc, NeedsState>(
           listenWhen: (previous, current) =>
               current is NeedsRecommendationsReady,
-          listener: (context, state) =>
-              context.push(AppRoutes.recommendations),
+          listener: (context, state) => context.push(AppRoutes.recommendations),
           builder: (context, state) => switch (state) {
             NeedsInitial() || NeedsLoadingOptions() => const Center(
               key: Key('needs_loading'),
@@ -88,6 +120,7 @@ class _SelectionView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
           child: ElevatedButton(
             key: const Key('needs_continue_button'),
+            style: doulappPrimaryButtonStyle(),
             onPressed: state.canContinue
                 ? () => context.read<NeedsBloc>().add(const NeedsSubmitted())
                 : null,
@@ -127,8 +160,7 @@ class _OptionTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.md),
         onTap: enabled
-            ? () =>
-                  context.read<NeedsBloc>().add(NeedOptionToggled(option.id))
+            ? () => context.read<NeedsBloc>().add(NeedOptionToggled(option.id))
             : null,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -145,9 +177,7 @@ class _OptionTile extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 size: 22,
                 color: selected ? AppColors.sage : AppColors.inkMuted,
               ),

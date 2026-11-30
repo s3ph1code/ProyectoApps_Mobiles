@@ -58,7 +58,10 @@ class PostCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            _AuthorAvatar(name: post.authorName),
+            _AuthorAvatar(
+              name: post.authorName,
+              avatarUrl: post.authorAvatarUrl,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -79,18 +82,20 @@ class PostCard extends StatelessWidget {
                 ],
               ),
             ),
-            _Pill(label: post.type.label, strong: true),
-            if (showShareButton) SharePostButton(post: post),
-            if (showSaveButton) SavePostButton(post: post),
             if (menu != null) menu!,
           ],
         ),
         const SizedBox(height: 12),
+        _Pill(label: post.type.label, strong: true),
+        const SizedBox(height: 10),
         Text(
           post.body,
           maxLines: expanded ? null : 4,
           overflow: expanded ? null : TextOverflow.ellipsis,
-          style: textTheme.bodyMedium?.copyWith(height: 1.45),
+          style: textTheme.bodyLarge?.copyWith(
+            height: 1.5,
+            color: AppColors.ink,
+          ),
         ),
         if (post.media.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -125,6 +130,9 @@ class PostCard extends StatelessWidget {
                 label: post.reactionCount == 1 ? 'reacción' : 'reacciones',
               ),
               const SizedBox(width: 16),
+            ] else ...[
+              PostReactionBar(post: post),
+              const SizedBox(width: 8),
             ],
             _Counter(
               key: Key('post_comments_${post.id}'),
@@ -132,19 +140,29 @@ class PostCard extends StatelessWidget {
               count: comments,
               label: comments == 1 ? 'comentario' : 'comentarios',
             ),
+            const Spacer(),
+            if (showShareButton) SharePostButton(post: post),
+            if (showSaveButton) SavePostButton(post: post),
           ],
         ),
-        if (showReactions) ...[
-          const SizedBox(height: 10),
-          PostReactionBar(post: post),
-        ],
       ],
     );
 
     final decoration = BoxDecoration(
-      color: AppColors.surface,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+      ),
       borderRadius: BorderRadius.circular(AppRadii.md),
-      border: Border.all(color: AppColors.lineSoft),
+      border: Border.all(color: const Color(0xEFFFFFFF)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x176A329B),
+          blurRadius: 16,
+          offset: Offset(0, 5),
+        ),
+      ],
     );
 
     if (onTap == null) {
@@ -256,6 +274,8 @@ class _PostMediaImage extends StatelessWidget {
     return Image.network(
       url,
       fit: BoxFit.cover,
+      // Se decodifica al tamaño de pantalla: menos memoria y carga más rápida.
+      cacheWidth: 1080,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
         return Container(
@@ -283,8 +303,9 @@ class _PostMediaImage extends StatelessWidget {
 
 class _AuthorAvatar extends StatelessWidget {
   final String? name;
+  final String? avatarUrl;
 
-  const _AuthorAvatar({this.name});
+  const _AuthorAvatar({this.name, this.avatarUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +314,7 @@ class _AuthorAvatar extends StatelessWidget {
         ? null
         : label.characters.first.toUpperCase();
 
-    return CircleAvatar(
+    final fallback = CircleAvatar(
       radius: 18,
       backgroundColor: AppColors.sage.withValues(alpha: 0.14),
       child: initial == null
@@ -305,6 +326,21 @@ class _AuthorAvatar extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+    );
+    final url = avatarUrl;
+    if (url == null || url.isEmpty) return fallback;
+
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: 36,
+        height: 36,
+        cacheWidth: 108,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : fallback,
+      ),
     );
   }
 }

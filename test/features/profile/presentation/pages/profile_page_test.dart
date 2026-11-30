@@ -84,6 +84,11 @@ void main() {
           ],
         ),
         GoRoute(
+          path: AppRoutes.support,
+          builder: (_, _) =>
+              const Scaffold(body: Text('Pantalla Red de apoyo')),
+        ),
+        GoRoute(
           path: AppRoutes.login,
           builder: (_, _) =>
               const Scaffold(body: Center(child: Text('Pantalla Login'))),
@@ -205,6 +210,22 @@ void main() {
     expect(find.text('Pantalla notificaciones'), findsOneWidget);
   });
 
+  testWidgets('«Mi red de apoyo» abre la pantalla de Red de apoyo', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    when(() => bloc.state).thenReturn(
+      ProfileLoaded(profile: sampleProfile, email: 'camila@icesi.edu.co'),
+    );
+
+    await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.tap(find.byKey(const Key('profile_row_network')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pantalla Red de apoyo'), findsOneWidget);
+    expect(find.text('Estamos preparando esto'), findsNothing);
+  });
+
   testWidgets('las opciones que aún no existen avisan sin navegar', (
     tester,
   ) async {
@@ -215,7 +236,7 @@ void main() {
 
     await tester.pumpWidget(buildTestablePage(bloc));
 
-    for (final key in ['profile_row_network', 'profile_row_help']) {
+    for (final key in ['profile_row_help']) {
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
       expect(find.text('Estamos preparando esto'), findsOneWidget, reason: key);

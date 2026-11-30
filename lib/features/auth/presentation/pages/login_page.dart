@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -86,24 +88,21 @@ class _LoginPageState extends State<LoginPage> {
 
               // En pantallas bajas o con el teclado abierto, la ilustración
               // cede espacio al formulario en lugar de empujarlo fuera.
-              final alto = media.size.height;
+              final alto = media.size.height - media.padding.vertical;
               final tecladoAbierto = media.viewInsets.bottom > 0;
-              final heroAncho = media.size.width.clamp(0.0, 430.0);
-              var heroAlto = heroAncho * 500 / 760;
-              if (tecladoAbierto) {
-                heroAlto *= 0.45;
-              } else if (alto < 700) {
-                heroAlto *= 0.78;
-              }
+              final heroAncho = media.size.width.clamp(0.0, 430.0).toDouble();
+              final heroAlto = tecladoAbierto
+                  ? 64.0
+                  : (alto * .25).clamp(105.0, 210.0).toDouble();
 
               return SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 28),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Column(
                   children: [
                     _Hero(width: heroAncho, height: heroAlto),
                     const SizedBox(height: 10),
                     const _Titulo(),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                       child: Column(
@@ -121,10 +120,12 @@ class _LoginPageState extends State<LoginPage> {
                               () => _obscurePassword = !_obscurePassword,
                             ),
                             onSubmit: _submit,
-                            onForgot: () => context.go(AppRoutes.forgotPassword),
-                            onGoogle: () => _continueWith(SocialProvider.google),
+                            onForgot: () =>
+                                context.go(AppRoutes.forgotPassword),
+                            onGoogle: () =>
+                                _continueWith(SocialProvider.google),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 10),
                           _PieCrearCuenta(
                             onPressed: isLoading
                                 ? null
@@ -182,21 +183,21 @@ class _Titulo extends StatelessWidget {
             'Bienvenida a Doulapp',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
-              fontSize: 31,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
               height: 1.15,
               letterSpacing: -0.8,
               color: _Pal.ink,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Text(
             'Un espacio para cuidarte, escucharte y pedir apoyo cuando lo '
             'necesites.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
-              fontSize: 15.5,
-              height: 1.5,
+              fontSize: 13.5,
+              height: 1.35,
               color: _Pal.inkSoft,
             ),
           ),
@@ -230,20 +231,8 @@ class _Formulario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(34),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: _Pal.primaryDark.withValues(alpha: 0.09),
-            blurRadius: 34,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
+    return DoulappGlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -262,7 +251,7 @@ class _Formulario extends StatelessWidget {
               icon: Icons.mail_outline_rounded,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           const _Etiqueta('Contraseña'),
           const SizedBox(height: 10),
           TextField(
@@ -318,9 +307,9 @@ class _Formulario extends StatelessWidget {
             loading: isLoading,
             onPressed: isLoading ? null : onSubmit,
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 10),
           const OrDivider(),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           SocialAuthButtons(
             keyPrefix: 'login',
             onSelected: isLoading ? null : (_) => onGoogle(),
@@ -336,21 +325,21 @@ class _Formulario extends StatelessWidget {
     Widget? suffix,
   }) {
     OutlineInputBorder borde(Color color, double ancho) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadii.full),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide(color: color, width: ancho),
     );
 
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.9),
+      fillColor: Colors.white.withValues(alpha: 0.68),
       prefixIcon: Padding(
         padding: const EdgeInsets.only(left: 10, right: 6),
         child: Icon(icon, color: _Pal.primary, size: 22),
       ),
       prefixIconConstraints: const BoxConstraints(minWidth: 48),
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       hintStyle: GoogleFonts.inter(
         fontSize: 15.5,
         color: _Pal.inkSoft.withValues(alpha: 0.75),
@@ -424,7 +413,7 @@ class _BotonPrincipal extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.full),
             onTap: onPressed,
             child: Ink(
-              height: 58,
+              height: 50,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadii.full),
                 gradient: const LinearGradient(
@@ -520,7 +509,9 @@ class _AvisoError extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFDE8F0),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD1557F).withValues(alpha: 0.4)),
+        border: Border.all(
+          color: const Color(0xFFD1557F).withValues(alpha: 0.4),
+        ),
       ),
       child: Row(
         children: [

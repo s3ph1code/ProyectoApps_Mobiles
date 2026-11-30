@@ -31,7 +31,11 @@ class NeedsErrorView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),

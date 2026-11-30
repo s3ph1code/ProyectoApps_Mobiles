@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -46,7 +48,10 @@ class ManageActivitiesPage extends StatelessWidget {
       },
       builder: (context, state) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Gestionar microdescansos')),
+          appBar: AppBar(
+            leading: const DoulappBack(fallback: AppRoutes.profile),
+            title: const Text('Gestionar microdescansos'),
+          ),
           floatingActionButton: state.status == ManageActivitiesStatus.ready
               ? FloatingActionButton.extended(
                   key: const Key('manage_activities_new'),

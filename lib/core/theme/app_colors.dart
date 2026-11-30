@@ -15,42 +15,42 @@ class AppColors {
 
   // --- Violeta lavanda (acción principal) -----------------------------------
   /// Color primario. Texto blanco encima cumple AA.
-  static const sage = Color(0xFF6E5BC6);
-  static const sageLight = Color(0xFFB9AAE6);
-  static const sageDark = Color(0xFF514599);
+  static const sage = Color(0xFF7437BD);
+  static const sageLight = Color(0xFFAD92D8);
+  static const sageDark = Color(0xFF53258E);
 
   /// Violetas del degradado de las tarjetas destacadas.
-  static const sageDeep = Color(0xFF5A49A6);
-  static const sageMid = Color(0xFF8475D6);
+  static const sageDeep = Color(0xFF582A92);
+  static const sageMid = Color(0xFF9B61DB);
 
   // --- Rosa cálido (acento) -------------------------------------------------
   /// Acento rosado para reacciones y detalles. Se usa con texto [ink] encima,
   /// nunca con texto blanco.
-  static const blush = Color(0xFFE7A6C6);
-  static const blushContainer = Color(0xFFF7DEEB);
+  static const blush = Color(0xFFEAA5CA);
+  static const blushContainer = Color(0xFFF9DDF0);
 
   // --- Contenedores suaves --------------------------------------------------
-  static const primaryContainer = Color(0xFFE8E2F8);
+  static const primaryContainer = Color(0xFFEBDDFB);
 
   // --- Neutros --------------------------------------------------------------
-  static const cream = Color(0xFFFBF8FF);
-  static const beige = Color(0xFFECE6F7);
-  static const surface = Color(0xFFFFFFFF);
+  static const cream = Color(0xFFF9F0FC);
+  static const beige = Color(0xFFE9DCF6);
+  static const surface = Color(0xFFFFF9FE);
 
-  static const ink = Color(0xFF2C2640);
-  static const inkSoft = Color(0xFF6C6480);
+  static const ink = Color(0xFF341B4E);
+  static const inkSoft = Color(0xFF69577E);
 
   /// Texto desactivado y pestañas sin seleccionar.
-  static const inkMuted = Color(0xFFA49DB8);
+  static const inkMuted = Color(0xFF786B91);
 
   // --- Semánticos de estado -------------------------------------------------
   static const success = Color(0xFF5FA98A);
   static const warning = Color(0xFFD9A95C);
-  static const error = Color(0xFFC85C7A);
+  static const error = Color(0xFFA52A51);
 
   // --- Líneas finas (ink al 9 % y 5,5 %) ------------------------------------
-  static const line = Color(0x172C2640);
-  static const lineSoft = Color(0x0E2C2640);
+  static const line = Color(0xFFD9C8EC);
+  static const lineSoft = Color(0xFFE9DDF3);
 
   // --- Alias semánticos (preferidos en código nuevo) ------------------------
   static const primary = sage;

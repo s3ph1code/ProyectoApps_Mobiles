@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,7 +22,10 @@ class ReportDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reporte')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.moderation),
+        title: const Text('Reporte'),
+      ),
       body: SafeArea(
         child: BlocConsumer<ReportDetailBloc, ReportDetailState>(
           listenWhen: (previous, current) =>
@@ -112,7 +118,11 @@ class _Section extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.lg),
         border: Border.all(color: AppColors.lineSoft),
       ),
@@ -121,9 +131,8 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: AppColors.inkSoft),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: AppColors.inkSoft),
           ),
           const SizedBox(height: 8),
           child,

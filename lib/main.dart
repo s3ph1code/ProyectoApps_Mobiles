@@ -1,3 +1,5 @@
+import 'core/widgets/doulapp_glass.dart';
+
 import 'package:flutter/material.dart';
 
 import 'core/config/supabase_config.dart';
@@ -21,6 +23,8 @@ class DoulappApp extends StatelessWidget {
       title: 'Doulapp',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) =>
+          DoulappGlassBackground(child: child ?? const SizedBox.shrink()),
       routerConfig: AppRouter.router,
     );
   }

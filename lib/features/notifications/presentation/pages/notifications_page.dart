@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -46,6 +48,7 @@ class NotificationsPage extends StatelessWidget {
       builder: (context, state) {
         return Scaffold(
           appBar: AppBar(
+            leading: const DoulappBack(fallback: AppRoutes.home),
             title: const Text('Notificaciones'),
             actions: [
               if (state.hasUnread)

@@ -1,3 +1,7 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,7 +37,10 @@ class EditProfilePage extends StatelessWidget {
     final profileState = context.watch<ProfileBloc>().state;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Editar perfil')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.profile),
+        title: const Text('Editar perfil'),
+      ),
       body: SafeArea(
         child: profileState is ProfileLoaded
             ? _EditProfileForm(
@@ -229,7 +236,11 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             key: const Key('edit_profile_avatar_error'),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),
@@ -311,7 +322,11 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                    ),
                     borderRadius: BorderRadius.circular(AppRadii.md),
                     border: Border.all(color: AppColors.error),
                   ),
@@ -355,6 +370,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               const SizedBox(height: 24),
               ElevatedButton(
                 key: const Key('edit_profile_save_button'),
+                style: doulappPrimaryButtonStyle(),
                 onPressed: isSaving ? null : _submit,
                 child: isSaving
                     ? const SizedBox(

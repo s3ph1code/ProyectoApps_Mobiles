@@ -47,8 +47,7 @@ class ForMePage extends StatelessWidget {
                   key: const Key('for_me_card_activities'),
                   icon: Icons.spa_outlined,
                   title: 'Microdescansos',
-                  subtitle:
-                      'Pausas breves de respiración, descanso y movimiento suave.',
+                  subtitle: 'Pausas breves de respiración, descanso y movimiento suave.',
                   onTap: () => context.push(AppRoutes.activities),
                 ),
                 const SizedBox(height: 14),
@@ -65,8 +64,7 @@ class ForMePage extends StatelessWidget {
                   key: const Key('for_me_card_needs'),
                   icon: Icons.lightbulb_outline_rounded,
                   title: '«No sé qué necesito»',
-                  subtitle:
-                      'Elige lo que estás sintiendo y recibe sugerencias con cariño.',
+                  subtitle: 'Elige lo que estás sintiendo y recibe sugerencias con cariño.',
                   onTap: () => context.push(AppRoutes.needs),
                 ),
                 const SizedBox(height: 14),
@@ -112,7 +110,11 @@ class _ForMeCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+            ),
             borderRadius: BorderRadius.circular(AppRadii.lg),
             border: Border.all(color: AppColors.lineSoft),
             boxShadow: const [

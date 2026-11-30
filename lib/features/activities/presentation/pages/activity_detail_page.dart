@@ -1,3 +1,6 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -63,6 +66,7 @@ class ActivityDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.activities),
         title: const Text('Microdescanso'),
         actions: [
           BlocBuilder<ActivityDetailBloc, ActivityDetailState>(
@@ -78,18 +82,20 @@ class ActivityDetailPage extends StatelessWidget {
       body: savedBloc != null
           ? BlocListener<SavedActivitiesBloc, SavedActivitiesState>(
               listenWhen: (previous, current) =>
-                  current is SavedActivitiesLoaded && current.noticeMessage != null,
+                  current is SavedActivitiesLoaded &&
+                  current.noticeMessage != null,
               listener: (context, state) {
-                if (state is SavedActivitiesLoaded && state.noticeMessage != null) {
+                if (state is SavedActivitiesLoaded &&
+                    state.noticeMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(state.noticeMessage!),
                       duration: const Duration(seconds: 3),
                     ),
                   );
-                  context
-                      .read<SavedActivitiesBloc>()
-                      .add(const SavedActivitiesNoticeDismissed());
+                  context.read<SavedActivitiesBloc>().add(
+                    const SavedActivitiesNoticeDismissed(),
+                  );
                 }
               },
               child: body,
@@ -152,7 +158,11 @@ class _DetailView extends StatelessWidget {
                   key: const Key('activity_detail_steps'),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                    ),
                     borderRadius: BorderRadius.circular(AppRadii.md),
                     border: Border.all(color: AppColors.lineSoft),
                   ),
@@ -179,6 +189,7 @@ class _DetailView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
           child: ElevatedButton(
             key: const Key('activity_detail_start_button'),
+            style: doulappPrimaryButtonStyle(),
             onPressed: () => context.push(
               AppRoutes.activitySessionPath(activity.id),
               extra: activity,
@@ -334,7 +345,11 @@ class _ErrorView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),

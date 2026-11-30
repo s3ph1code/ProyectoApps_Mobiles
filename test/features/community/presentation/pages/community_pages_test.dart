@@ -102,10 +102,7 @@ void main() {
       topicsBloc = MockTopicsBloc();
       shareBloc = MockSharePostBloc();
       when(() => topicsBloc.state).thenReturn(
-        const TopicsLoaded(
-          categories: testCategories,
-          followedIds: {'cat-1'},
-        ),
+        const TopicsLoaded(categories: testCategories, followedIds: {'cat-1'}),
       );
       when(() => shareBloc.state).thenReturn(const SharePostState());
       when(() => reactionBloc.state).thenReturn(const ReactionState());
@@ -237,9 +234,11 @@ void main() {
       );
 
       await tester.pumpWidget(build());
+      // Las tarjetas Liquid Glass son más altas: se arrastra lo bastante
+      // para llegar al final de 20 publicaciones.
       await tester.drag(
         find.byKey(const Key('feed_list')),
-        const Offset(0, -6000),
+        const Offset(0, -20000),
       );
       await tester.pump();
 
@@ -505,16 +504,24 @@ void main() {
 
       await tester.pumpWidget(build());
 
-      expect(find.text('Te apoyo'), findsNWidgets(2));
-      expect(find.text('Gracias'), findsNWidgets(2));
-      expect(find.text('Me pasa igual'), findsNWidgets(2));
+      // Solo queda el corazón: sin «Te apoyo» ni «Me pasa igual».
+      expect(find.text('Te apoyo'), findsNothing);
+      expect(find.text('Me pasa igual'), findsNothing);
+      expect(find.byKey(const Key('post_reaction_thanks_p1')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('post_reaction_thanks_p1')),
+          matching: find.byIcon(Icons.favorite_border_rounded),
+        ),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.byKey(const Key('post_reaction_support_p1')));
+      await tester.tap(find.byKey(const Key('post_reaction_thanks_p1')));
 
       final post = loaded().posts.first;
       verify(
         () => reactionBloc.add(
-          ReactionToggled(post: post, type: ReactionType.support),
+          ReactionToggled(post: post, type: ReactionType.thanks),
         ),
       ).called(1);
     });
@@ -532,13 +539,9 @@ void main() {
 
       await tester.pumpWidget(build());
 
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('post_reactions_p1')),
-          matching: find.text('9'),
-        ),
-        findsOneWidget,
-      );
+      final total = find.byKey(const Key('post_reactions_p1'));
+      expect(total, findsOneWidget);
+      expect(tester.widget<Text>(total).data, '9');
     });
 
     testWidgets('si la reacción no se pudo guardar avisa una sola vez', (
@@ -814,11 +817,20 @@ void main() {
 
     testWidgets('en el detalle también se puede reaccionar', (tester) async {
       usePhone(tester);
-      final post = makePost('p0', myReaction: ReactionType.thanks);
+      // Una reacción antigua («Me pasa igual») se ve como corazón lleno y al
+      // pulsarlo se quita esa misma reacción.
+      final post = makePost('p0', myReaction: ReactionType.same);
       when(() => bloc.state).thenReturn(PostDetailLoaded(post: post));
 
       await tester.pumpWidget(build());
-      await tester.tap(find.byKey(const Key('post_reaction_same_p0')));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('post_reaction_thanks_p0')),
+          matching: find.byIcon(Icons.favorite_rounded),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('post_reaction_thanks_p0')));
 
       verify(
         () => reactionBloc.add(
@@ -906,11 +918,22 @@ void main() {
       expect(find.text('Experiencia'), findsOneWidget);
       expect(find.text('Pregunta'), findsOneWidget);
       expect(find.text('Mensaje'), findsOneWidget);
-      expect(find.text('Emociones'), findsOneWidget);
       expect(find.byKey(const Key('create_post_body')), findsOneWidget);
+      expect(find.text('Publicar'), findsOneWidget);
+      // Sin textos técnicos sobre el formato de las imágenes.
+      expect(find.textContaining('5 MB'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('create_post_category_picker')));
+      await tester.pumpAndSettle();
+      expect(find.text('Emociones'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('create_post_category_done')));
+      await tester.pumpAndSettle();
+
+      // Quién puede verla se elige desde el ojo de la esquina superior.
+      await tester.tap(find.byKey(const Key('create_post_visibility_button')));
+      await tester.pumpAndSettle();
       expect(find.text(PostVisibility.community.label), findsOneWidget);
       expect(find.text(PostVisibility.public.label), findsOneWidget);
-      expect(find.text('Publicar'), findsOneWidget);
     });
 
     testWidgets('cada elección llega al BLoC', (tester) async {
@@ -919,12 +942,16 @@ void main() {
 
       await open(tester);
       await tester.tap(find.byKey(const Key('create_post_type_question')));
+      await tester.tap(find.byKey(const Key('create_post_category_picker')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('create_post_category_cat-2')));
+      await tester.tap(find.byKey(const Key('create_post_category_done')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('create_post_body')), 'Hola');
-      await tester.ensureVisible(
-        find.byKey(const Key('create_post_visibility_public')),
-      );
+      await tester.tap(find.byKey(const Key('create_post_visibility_button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('create_post_visibility_public')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('create_post_submit')));
 
       verify(
