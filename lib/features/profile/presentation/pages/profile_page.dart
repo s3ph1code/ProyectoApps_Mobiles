@@ -169,7 +169,7 @@ class _ProfileContentView extends StatelessWidget {
         const SizedBox(height: 18),
         Center(
           child: Text(
-            'Doulapp · versión 1.0',
+            'Doulapp · versión 2.0',
             style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
           ),
         ),

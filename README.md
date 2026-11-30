@@ -10,8 +10,10 @@ pantalla y acciones principales en el tercio inferior, para usarla con una mano.
 
 ## Entrega final del MVP (Sprint 3)
 
-- **Versión evaluada:** tag [`v2.0.0`](https://github.com/s3ph1code/ProyectoApps_Mobiles/releases/tag/v2.0.0)
-  sobre `main`.
+- **Versión evaluada:** tag [`v2.0.1`](https://github.com/s3ph1code/ProyectoApps_Mobiles/releases/tag/v2.0.1)
+  sobre `main` (el enlace al commit está en la página del tag).
+- **Cómo correrla:** [Demo en local](#demo-en-local-sin-despliegue) (no hay
+  despliegue público: la app usa un Supabase local).
 - **Video demo:** _pendiente de subir_.
 - **Cómo navegar los flujos:** [Recorrido para probar el flujo](#recorrido-para-probar-el-flujo),
   [Cuentas de demostración](#cuentas-de-demostración) y
@@ -57,6 +59,35 @@ key*, que nunca debe salir del servidor.
 ```bash
 flutter run
 ```
+
+## Demo en local (sin despliegue)
+
+La entrega no tiene un servidor público: la app se conecta a un Supabase que
+corre en la misma máquina con Docker. Con Docker Desktop abierto:
+
+```bash
+supabase start             # levanta Supabase en http://127.0.0.1:54321
+supabase migration up      # aplica las migraciones 0001–0011 que falten
+```
+
+En `.env`, `SUPABASE_URL=http://127.0.0.1:54321` y `SUPABASE_ANON_KEY` con el
+`ANON_KEY` que muestra `supabase status`. Si la base es nueva, crear las tres
+[cuentas de demostración](#cuentas-de-demostración) desde la app y ejecutar los
+*seeds* (ver [Configuración de Supabase](#configuración-de-supabase)); Supabase
+Studio queda en http://127.0.0.1:54323.
+
+Para verla en el navegador (como en el video), compilar y servir la versión
+web:
+
+```bash
+flutter build web --release
+python3 -m http.server 3000 --directory build/web
+```
+
+y abrir http://localhost:3000 con la ventana en tamaño de teléfono. También
+se puede usar `flutter run` en un emulador Android o un simulador iOS (en
+Android, `127.0.0.1` es el propio emulador: usar `http://10.0.2.2:54321`). El
+inicio de sesión con Google no funciona en local; las cuentas de correo sí.
 
 ## Configuración de Supabase
 

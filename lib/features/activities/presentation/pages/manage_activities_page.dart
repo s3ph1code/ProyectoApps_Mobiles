@@ -138,6 +138,12 @@ class _ActivityTile extends StatelessWidget {
     required this.onEdit,
   });
 
+  /// El tema da a los TextButton el ancho completo; aquí van lado a lado.
+  static final _compact = TextButton.styleFrom(
+    minimumSize: const Size(0, 44),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+  );
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -188,12 +194,14 @@ class _ActivityTile extends StatelessWidget {
                 children: [
                   TextButton.icon(
                     key: Key('manage_activity_edit_${activity.id}'),
+                    style: _compact,
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Editar'),
                   ),
                   TextButton.icon(
                     key: Key('manage_activity_toggle_${activity.id}'),
+                    style: _compact,
                     onPressed: busy
                         ? null
                         : () => context.read<ManageActivitiesBloc>().add(

@@ -130,7 +130,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tu red solo ve lo que tú envías'), findsOneWidget);
-    expect(find.text('Doulapp · versión 1.0'), findsOneWidget);
+    expect(find.text('Doulapp · versión 2.0'), findsOneWidget);
   });
 
   testWidgets('no muestra la etiqueta de rol si no se pudo consultar', (
