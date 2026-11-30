@@ -51,6 +51,10 @@ class NotificationsPage extends StatelessWidget {
               if (state.hasUnread)
                 TextButton(
                   key: const Key('notifications_mark_all_button'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
                   onPressed: state.isMarkingAll
                       ? null
                       : () => context.read<NotificationsBloc>().add(
