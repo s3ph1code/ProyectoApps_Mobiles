@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../core/widgets/soft_orb.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 
@@ -60,10 +61,9 @@ class HomePage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      _RoundIconButton(
+                      NotificationBellButton.circular(
                         key: const Key('home_notifications_button'),
-                        icon: Icons.notifications_none_rounded,
-                        onTap: () => context.push(AppRoutes.notifications),
+                        onTap: () => context.push(AppRoutes.notificationsInbox),
                       ),
                     ],
                   ),
@@ -162,30 +162,6 @@ class HomePage extends StatelessWidget {
       if (first.isNotEmpty) return 'Hola, $first';
     }
     return 'Hola';
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _RoundIconButton({super.key, required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCCFFFFFF),
-      shape: const CircleBorder(side: BorderSide(color: AppColors.line)),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, size: 20, color: AppColors.ink),
-        ),
-      ),
-    );
   }
 }
 

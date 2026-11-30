@@ -112,6 +112,14 @@ import 'features/moderation/domain/usecases/update_report_status.dart';
 import 'features/moderation/presentation/bloc/moderation_bloc.dart';
 import 'features/moderation/presentation/bloc/report_bloc.dart';
 import 'features/moderation/presentation/bloc/report_detail_bloc.dart';
+import 'features/notifications/data/datasources/notifications_remote_datasource.dart';
+import 'features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'features/notifications/domain/repositories/notifications_repository.dart';
+import 'features/notifications/domain/usecases/get_notifications.dart';
+import 'features/notifications/domain/usecases/get_unread_count.dart';
+import 'features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import 'features/notifications/domain/usecases/mark_notification_read.dart';
+import 'features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/domain/repositories/profile_repository.dart';
 import 'features/profile/domain/usecases/create_profile.dart';
@@ -138,6 +146,7 @@ Future<void> initDependencies() async {
   _registerBlocking();
   _registerModeration();
   _registerAdministration();
+  _registerNotifications();
 
   // La sesión que Supabase restauró al arrancar decide la primera pantalla.
   final current = await sl<GetCurrentUser>()(const NoParams());
@@ -441,5 +450,28 @@ void _registerAdministration() {
 
   sl.registerFactory(
     () => RoleAdminBloc(searchUsers: sl(), assignRole: sl(), removeRole: sl()),
+  );
+}
+
+void _registerNotifications() {
+  sl.registerLazySingleton<NotificationsRemoteDataSource>(
+    () => NotificationsRemoteDataSourceImpl(client: sl()),
+  );
+  sl.registerLazySingleton<NotificationsRepository>(
+    () => NotificationsRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton(() => GetNotifications(sl()));
+  sl.registerLazySingleton(() => GetUnreadCount(sl()));
+  sl.registerLazySingleton(() => MarkNotificationRead(sl()));
+  sl.registerLazySingleton(() => MarkAllNotificationsRead(sl()));
+
+  sl.registerFactory(
+    () => NotificationsBloc(
+      getNotifications: sl(),
+      getUnreadCount: sl(),
+      markNotificationRead: sl(),
+      markAllNotificationsRead: sl(),
+    ),
   );
 }
