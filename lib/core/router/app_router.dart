@@ -56,6 +56,7 @@ import '../../features/community/presentation/pages/feed_page.dart';
 import '../../features/community/presentation/pages/post_detail_page.dart';
 import '../../features/community/presentation/pages/saved_posts_page.dart';
 import '../../features/community/presentation/pages/topics_page.dart';
+import '../../features/community/presentation/services/post_image_picker.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/moderation/domain/entities/content_report.dart';
 import '../../features/moderation/domain/usecases/resolve_moderator.dart';
@@ -326,7 +327,7 @@ class AppRouter {
           path: AppRoutes.createPost,
           builder: (context, state) => BlocProvider(
             create: (_) => sl<CreatePostBloc>()..add(const CreatePostStarted()),
-            child: const CreatePostPage(),
+            child: CreatePostPage(imagePicker: sl<PostImagePicker>()),
           ),
         ),
         GoRoute(

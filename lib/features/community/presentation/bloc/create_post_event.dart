@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/post_image.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
 
@@ -53,4 +54,32 @@ class CreatePostBodyChanged extends CreatePostEvent {
 
 class CreatePostSubmitted extends CreatePostEvent {
   const CreatePostSubmitted();
+}
+
+class CreatePostImageAdded extends CreatePostEvent {
+  final PostImage image;
+
+  const CreatePostImageAdded(this.image);
+
+  @override
+  List<Object?> get props => [image];
+}
+
+class CreatePostImageRemoved extends CreatePostEvent {
+  final int index;
+
+  const CreatePostImageRemoved(this.index);
+
+  @override
+  List<Object?> get props => [index];
+}
+
+/// Reintenta subir las imágenes de una publicación que ya se guardó.
+class CreatePostMediaRetryRequested extends CreatePostEvent {
+  const CreatePostMediaRetryRequested();
+}
+
+/// Continúa al feed conservando la publicación ya guardada sin sus imágenes.
+class CreatePostContinueWithoutMediaRequested extends CreatePostEvent {
+  const CreatePostContinueWithoutMediaRequested();
 }

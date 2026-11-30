@@ -2,14 +2,17 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/community_category.dart';
 import '../../domain/entities/post.dart';
+import '../../domain/entities/post_image.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
+import '../../domain/usecases/upload_post_media.dart';
 
 enum CreatePostStatus {
   loadingCategories,
   categoriesFailure,
   editing,
   submitting,
+  mediaUploadFailure,
   success,
 }
 
@@ -22,6 +25,7 @@ class CreatePostState extends Equatable {
   final Set<String> selectedCategoryIds;
   final PostVisibility visibility;
   final String body;
+  final List<PostImage> images;
 
   /// Error de validación o de envío, ya listo para mostrarse.
   final String? errorMessage;
@@ -34,11 +38,15 @@ class CreatePostState extends Equatable {
     this.selectedCategoryIds = const {},
     this.visibility = PostVisibility.community,
     this.body = '',
+    this.images = const [],
     this.errorMessage,
     this.createdPost,
   });
 
   bool get isSubmitting => status == CreatePostStatus.submitting;
+  bool get hasMediaUploadFailure =>
+      status == CreatePostStatus.mediaUploadFailure;
+  bool get canAddMoreImages => images.length < UploadPostMedia.maxImages;
 
   CreatePostState copyWith({
     CreatePostStatus? status,
@@ -47,6 +55,7 @@ class CreatePostState extends Equatable {
     Set<String>? selectedCategoryIds,
     PostVisibility? visibility,
     String? body,
+    List<PostImage>? images,
     String? errorMessage,
     bool clearError = false,
     Post? createdPost,
@@ -58,6 +67,7 @@ class CreatePostState extends Equatable {
       selectedCategoryIds: selectedCategoryIds ?? this.selectedCategoryIds,
       visibility: visibility ?? this.visibility,
       body: body ?? this.body,
+      images: images ?? this.images,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       createdPost: createdPost ?? this.createdPost,
     );
@@ -71,6 +81,7 @@ class CreatePostState extends Equatable {
     selectedCategoryIds,
     visibility,
     body,
+    images,
     errorMessage,
     createdPost,
   ];

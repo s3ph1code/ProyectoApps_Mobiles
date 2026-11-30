@@ -43,6 +43,7 @@ import 'features/community/domain/usecases/save_post.dart';
 import 'features/community/domain/usecases/unsave_post.dart';
 import 'features/community/domain/usecases/remove_reaction.dart';
 import 'features/community/domain/usecases/set_reaction.dart';
+import 'features/community/domain/usecases/upload_post_media.dart';
 import 'features/community/presentation/bloc/comments_bloc.dart';
 import 'features/community/presentation/bloc/create_post_bloc.dart';
 import 'features/community/presentation/bloc/feed_bloc.dart';
@@ -51,6 +52,7 @@ import 'features/community/presentation/bloc/reaction_bloc.dart';
 import 'features/community/presentation/bloc/saved_posts_bloc.dart';
 import 'features/community/presentation/bloc/share_post_bloc.dart';
 import 'features/community/presentation/bloc/topics_bloc.dart';
+import 'features/community/presentation/services/post_image_picker.dart';
 import 'features/community/presentation/services/share_target.dart';
 import 'features/preferences/data/datasources/preferences_remote_datasource.dart';
 import 'features/preferences/data/repositories/preferences_repository_impl.dart';
@@ -320,6 +322,8 @@ void _registerCommunity() {
   sl.registerLazySingleton(() => FollowTopic(sl()));
   sl.registerLazySingleton(() => UnfollowTopic(sl()));
   sl.registerLazySingleton(() => SharePost(sl()));
+  sl.registerLazySingleton(() => UploadPostMedia(sl()));
+  sl.registerLazySingleton<PostImagePicker>(() => ImagePickerPostImagePicker());
   sl.registerLazySingleton<ShareTarget>(() => const SystemShareTarget());
 
   sl.registerFactory(
@@ -345,7 +349,11 @@ void _registerCommunity() {
   );
   sl.registerFactory(() => SharePostBloc(sharePost: sl(), target: sl()));
   sl.registerFactory(
-    () => CreatePostBloc(getCommunityCategories: sl(), createPost: sl()),
+    () => CreatePostBloc(
+      getCommunityCategories: sl(),
+      createPost: sl(),
+      uploadPostMedia: sl(),
+    ),
   );
 }
 
