@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/post.dart';
+import '../../domain/entities/post_comment.dart';
 import '../bloc/comments_bloc.dart';
 import '../bloc/comments_event.dart';
 import '../bloc/comments_state.dart';
@@ -23,7 +24,16 @@ class PostDetailPage extends StatelessWidget {
   /// Arma el menú «⋯» de la publicación; `null` no lo muestra.
   final Widget? Function(BuildContext context, Post post)? postMenuBuilder;
 
-  const PostDetailPage({super.key, required this.postId, this.postMenuBuilder});
+  /// Arma el menú «⋯» de cada comentario; `null` no lo muestra.
+  final Widget? Function(BuildContext context, PostComment comment)?
+  commentMenuBuilder;
+
+  const PostDetailPage({
+    super.key,
+    required this.postId,
+    this.postMenuBuilder,
+    this.commentMenuBuilder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +63,7 @@ class PostDetailPage extends StatelessWidget {
                   postId: postId,
                   post: post,
                   menu: postMenuBuilder?.call(context, post),
+                  commentMenuBuilder: commentMenuBuilder,
                 ),
               },
             ),
@@ -67,11 +78,14 @@ class _PostWithComments extends StatelessWidget {
   final String postId;
   final Post post;
   final Widget? menu;
+  final Widget? Function(BuildContext context, PostComment comment)?
+  commentMenuBuilder;
 
   const _PostWithComments({
     required this.postId,
     required this.post,
     this.menu,
+    this.commentMenuBuilder,
   });
 
   @override
@@ -109,7 +123,11 @@ class _PostWithComments extends StatelessWidget {
                     menu: menu,
                   ),
                   const SizedBox(height: 24),
-                  _CommentsSection(postId: postId, state: state),
+                  _CommentsSection(
+                    postId: postId,
+                    state: state,
+                    commentMenuBuilder: commentMenuBuilder,
+                  ),
                 ],
               ),
             ),
@@ -124,8 +142,14 @@ class _PostWithComments extends StatelessWidget {
 class _CommentsSection extends StatelessWidget {
   final String postId;
   final CommentsState state;
+  final Widget? Function(BuildContext context, PostComment comment)?
+  commentMenuBuilder;
 
-  const _CommentsSection({required this.postId, required this.state});
+  const _CommentsSection({
+    required this.postId,
+    required this.state,
+    this.commentMenuBuilder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +191,7 @@ class _CommentsSection extends StatelessWidget {
             for (final comment in comments) ...[
               CommentTile(
                 comment: comment,
+                menu: commentMenuBuilder?.call(context, comment),
                 // Una sola anidación: solo los comentarios originales se
                 // pueden responder.
                 onReply: comment.isReply

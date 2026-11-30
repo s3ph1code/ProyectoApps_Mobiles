@@ -10,7 +10,15 @@ class CommentTile extends StatelessWidget {
   final PostComment comment;
   final VoidCallback? onReply;
 
-  const CommentTile({super.key, required this.comment, this.onReply});
+  /// Menú «⋯» de la esquina para comentarios ajenos (reportar / bloquear).
+  final Widget? menu;
+
+  const CommentTile({
+    super.key,
+    required this.comment,
+    this.onReply,
+    this.menu,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +66,7 @@ class CommentTile extends StatelessWidget {
                     color: AppColors.inkSoft,
                   ),
                 ),
+                if (menu != null) menu!,
               ],
             ),
             const SizedBox(height: 6),

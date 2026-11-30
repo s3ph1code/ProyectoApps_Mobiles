@@ -6,16 +6,31 @@ import '../bloc/block_user_bloc.dart';
 import '../bloc/block_user_event.dart';
 import '../bloc/block_user_state.dart';
 
+enum _MenuAction { report, block }
+
 /// El «⋯» de una publicación o comentario ajeno. Abre una hoja inferior con
-/// «Bloquear a esta usuaria»; pide confirmación con una explicación tranquila
-/// y, al bloquear, avisa con un «Deshacer».
+/// «Reportar» (cuando se pasa [onReport]) y «Bloquear a esta usuaria»; al
+/// bloquear pide confirmación con una explicación tranquila y avisa con un
+/// «Deshacer».
 class BlockUserMenu extends StatelessWidget {
   final String authorId;
 
   /// `null` cuando su perfil es privado.
   final String? authorName;
 
-  const BlockUserMenu({super.key, required this.authorId, this.authorName});
+  /// Abre el flujo de reporte para esta publicación o comentario. Opcional.
+  final VoidCallback? onReport;
+
+  /// Clave del botón «⋯»; por defecto usa `block_menu_$authorId`.
+  final Key? buttonKey;
+
+  const BlockUserMenu({
+    super.key,
+    required this.authorId,
+    this.authorName,
+    this.onReport,
+    this.buttonKey,
+  });
 
   String get _who {
     final name = authorName?.trim();
@@ -25,7 +40,7 @@ class BlockUserMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      key: Key('block_menu_$authorId'),
+      key: buttonKey ?? Key('block_menu_$authorId'),
       tooltip: 'Más opciones',
       icon: const Icon(Icons.more_horiz_rounded),
       color: AppColors.inkSoft,
@@ -35,20 +50,37 @@ class BlockUserMenu extends StatelessWidget {
   }
 
   Future<void> _openSheet(BuildContext context) async {
-    final choice = await showModalBottomSheet<bool>(
+    final choice = await showModalBottomSheet<_MenuAction>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: ListTile(
-          key: const Key('block_menu_option'),
-          leading: const Icon(Icons.block_rounded),
-          title: Text('Bloquear a $_who'),
-          onTap: () => Navigator.of(sheetContext).pop(true),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onReport != null)
+              ListTile(
+                key: const Key('report_menu_option'),
+                leading: const Icon(Icons.flag_outlined),
+                title: const Text('Reportar'),
+                onTap: () => Navigator.of(sheetContext).pop(_MenuAction.report),
+              ),
+            ListTile(
+              key: const Key('block_menu_option'),
+              leading: const Icon(Icons.block_rounded),
+              title: Text('Bloquear a $_who'),
+              onTap: () => Navigator.of(sheetContext).pop(_MenuAction.block),
+            ),
+          ],
         ),
       ),
     );
-    if (choice != true || !context.mounted) return;
-    await _confirmAndBlock(context);
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case _MenuAction.report:
+        onReport?.call();
+      case _MenuAction.block:
+        await _confirmAndBlock(context);
+    }
   }
 
   Future<void> _confirmAndBlock(BuildContext context) async {
