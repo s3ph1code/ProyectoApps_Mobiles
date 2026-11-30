@@ -128,7 +128,9 @@ class _LoginPageState extends State<LoginPage> {
                           _PieCrearCuenta(
                             onPressed: isLoading
                                 ? null
-                                : () => context.go(AppRoutes.register),
+                                // push: «Atrás» vuelve al login en vez de
+                                // cerrar la app.
+                                : () => context.push(AppRoutes.register),
                           ),
                         ],
                       ),
