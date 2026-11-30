@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/error/exceptions.dart';
+import '../../domain/entities/activity_draft.dart';
 import '../models/activity_category_model.dart';
 import '../models/activity_model.dart';
 import '../models/activity_session_model.dart';
@@ -38,6 +39,19 @@ abstract class ActivitiesRemoteDataSource {
   Future<void> deleteSavedActivity({
     required String userId,
     required String activityId,
+  });
+
+  /// Todas las actividades, publicadas o no. Para quien no es personal la
+  /// RLS devuelve solo las publicadas.
+  Future<List<ActivityModel>> fetchAllActivities();
+
+  Future<ActivityModel> insertActivity(ActivityDraft draft);
+
+  /// Actualiza las columnas de [values]. Lanza [NotFoundException] si la RLS
+  /// no deja tocar la fila o si ya no existe.
+  Future<ActivityModel> updateActivity({
+    required String activityId,
+    required Map<String, dynamic> values,
   });
 }
 
@@ -187,6 +201,51 @@ class ActivitiesRemoteDataSourceImpl implements ActivitiesRemoteDataSource {
           .delete()
           .eq('user_id', userId)
           .eq('activity_id', activityId);
+    });
+  }
+
+  @override
+  Future<List<ActivityModel>> fetchAllActivities() {
+    return _guard(() async {
+      final rows = await client
+          .from('activities')
+          .select()
+          .order('title', ascending: true);
+
+      return rows.map(ActivityModel.fromJson).toList();
+    });
+  }
+
+  @override
+  Future<ActivityModel> insertActivity(ActivityDraft draft) {
+    return _guard(() async {
+      final json = await client
+          .from('activities')
+          .insert(ActivityModel.draftToJson(draft))
+          .select()
+          .single();
+
+      return ActivityModel.fromJson(json);
+    });
+  }
+
+  @override
+  Future<ActivityModel> updateActivity({
+    required String activityId,
+    required Map<String, dynamic> values,
+  }) {
+    return _guard(() async {
+      // Sin `single()`: si la RLS filtra la fila, el update no afecta nada y
+      // devuelve una lista vacía en lugar de un error de PostgREST.
+      final rows = await client
+          .from('activities')
+          .update(values)
+          .eq('id', activityId)
+          .select();
+
+      if (rows.isEmpty) throw const NotFoundException();
+
+      return ActivityModel.fromJson(rows.first);
     });
   }
 

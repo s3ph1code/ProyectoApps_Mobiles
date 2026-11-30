@@ -88,6 +88,36 @@ class ActivityNotFoundFailure extends Failure {
     : super('Esa actividad ya no está disponible. Elige otra de la lista.');
 }
 
+class ActivityTitleRequiredFailure extends Failure {
+  const ActivityTitleRequiredFailure()
+    : super('Escribe un título para la actividad.');
+}
+
+class ActivityTitleTooLongFailure extends Failure {
+  const ActivityTitleTooLongFailure()
+    : super('El título puede tener hasta 120 caracteres. Acórtalo un poco.');
+}
+
+class ActivityDescriptionRequiredFailure extends Failure {
+  const ActivityDescriptionRequiredFailure()
+    : super('Escribe una descripción breve para que se entienda la pausa.');
+}
+
+class ActivityCategoryRequiredFailure extends Failure {
+  const ActivityCategoryRequiredFailure()
+    : super('Elige una categoría para la actividad.');
+}
+
+class ActivityDurationInvalidFailure extends Failure {
+  const ActivityDurationInvalidFailure()
+    : super('La duración debe ser un número de minutos mayor a 0.');
+}
+
+class ActivityUrlInvalidFailure extends Failure {
+  const ActivityUrlInvalidFailure()
+    : super('El enlace debe empezar por http:// o https://.');
+}
+
 class NeedSelectionRequiredFailure extends Failure {
   const NeedSelectionRequiredFailure()
     : super('Elige al menos una opción para ver sugerencias.');
@@ -202,7 +232,9 @@ class ReportReasonRequiredFailure extends Failure {
 
 class ReportDetailsTooLongFailure extends Failure {
   const ReportDetailsTooLongFailure()
-    : super('Los detalles pueden tener hasta 500 caracteres. Acórtalos un poco.');
+    : super(
+        'Los detalles pueden tener hasta 500 caracteres. Acórtalos un poco.',
+      );
 }
 
 class PostMediaTooManyFailure extends Failure {

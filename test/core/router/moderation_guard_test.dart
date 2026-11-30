@@ -79,4 +79,9 @@ void main() {
     expect(AppRoutes.moderation, startsWith(AppRoutes.profile));
     expect(AppRoutes.reportDetail, startsWith(AppRoutes.moderation));
   });
+
+  test('la gestión de microdescansos cuelga del perfil (S3-13)', () {
+    expect(AppRoutes.manageActivities, startsWith(AppRoutes.profile));
+    expect(AppRoutes.activityEditor, startsWith(AppRoutes.manageActivities));
+  });
 }

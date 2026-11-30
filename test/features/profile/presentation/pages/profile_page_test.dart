@@ -70,6 +70,12 @@ void main() {
               ),
             ),
             GoRoute(
+              path: 'manage-activities',
+              builder: (_, _) => const Scaffold(
+                body: Center(child: Text('Pantalla gestionar microdescansos')),
+              ),
+            ),
+            GoRoute(
               path: 'privacy',
               builder: (_, _) => const Scaffold(
                 body: Center(child: Text('Pantalla privacidad')),
@@ -348,5 +354,42 @@ void main() {
 
     expect(find.byKey(const Key('profile_row_administration')), findsNothing);
     expect(find.byKey(const Key('profile_row_moderation')), findsOneWidget);
+  });
+
+  testWidgets('la moderadora ve «Gestionar microdescansos» y entra', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    when(() => bloc.state).thenReturn(
+      ProfileLoaded(
+        profile: sampleProfile,
+        email: 'camila@icesi.edu.co',
+        roles: const [AppRole.moderator],
+      ),
+    );
+
+    await tester.pumpWidget(buildTestablePage(bloc));
+    await tester.tap(find.byKey(const Key('profile_row_manage_activities')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pantalla gestionar microdescansos'), findsOneWidget);
+  });
+
+  testWidgets('la usuaria no ve «Gestionar microdescansos»', (tester) async {
+    useTallScreen(tester);
+    when(() => bloc.state).thenReturn(
+      ProfileLoaded(
+        profile: sampleProfile,
+        email: 'camila@icesi.edu.co',
+        roles: const [AppRole.user],
+      ),
+    );
+
+    await tester.pumpWidget(buildTestablePage(bloc));
+
+    expect(
+      find.byKey(const Key('profile_row_manage_activities')),
+      findsNothing,
+    );
   });
 }

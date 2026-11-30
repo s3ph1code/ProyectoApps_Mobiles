@@ -4,9 +4,11 @@ import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/activity.dart';
 import '../../domain/entities/activity_category.dart';
+import '../../domain/entities/activity_draft.dart';
 import '../../domain/entities/activity_session.dart';
 import '../../domain/repositories/activities_repository.dart';
 import '../datasources/activities_remote_datasource.dart';
+import '../models/activity_model.dart';
 
 class ActivitiesRepositoryImpl implements ActivitiesRepository {
   final ActivitiesRemoteDataSource remoteDataSource;
@@ -101,6 +103,42 @@ class ActivitiesRepositoryImpl implements ActivitiesRepository {
       () => remoteDataSource.deleteSavedActivity(
         userId: userId,
         activityId: activityId,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<Activity>>> getManagedActivities() {
+    return _guard(remoteDataSource.fetchAllActivities);
+  }
+
+  @override
+  Future<Either<Failure, Activity>> createActivity(ActivityDraft draft) {
+    return _guard(() => remoteDataSource.insertActivity(draft));
+  }
+
+  @override
+  Future<Either<Failure, Activity>> updateActivity({
+    required String activityId,
+    required ActivityDraft draft,
+  }) {
+    return _guard(
+      () => remoteDataSource.updateActivity(
+        activityId: activityId,
+        values: ActivityModel.draftToJson(draft),
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Activity>> setActivityPublished({
+    required String activityId,
+    required bool isPublished,
+  }) {
+    return _guard(
+      () => remoteDataSource.updateActivity(
+        activityId: activityId,
+        values: {'is_published': isPublished},
       ),
     );
   }

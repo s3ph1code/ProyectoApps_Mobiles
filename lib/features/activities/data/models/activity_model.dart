@@ -1,4 +1,5 @@
 import '../../domain/entities/activity.dart';
+import '../../domain/entities/activity_draft.dart';
 import '../../domain/entities/activity_modality.dart';
 
 class ActivityModel extends Activity {
@@ -11,6 +12,7 @@ class ActivityModel extends Activity {
     required super.durationMinutes,
     super.contentText,
     super.externalUrl,
+    super.isPublished,
   });
 
   factory ActivityModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,21 @@ class ActivityModel extends Activity {
       durationMinutes: (json['duration_minutes'] as num).toInt(),
       contentText: json['content_text'] as String?,
       externalUrl: json['external_url'] as String?,
+      isPublished: json['is_published'] as bool? ?? true,
     );
+  }
+
+  /// Columnas de `activities` que se escriben al crear o editar.
+  static Map<String, dynamic> draftToJson(ActivityDraft draft) {
+    return {
+      'category_id': draft.categoryId,
+      'title': draft.title,
+      'description': draft.description,
+      'modality': draft.modality.code,
+      'duration_minutes': draft.durationMinutes,
+      'content_text': draft.contentText,
+      'external_url': draft.externalUrl,
+      'is_published': draft.isPublished,
+    };
   }
 }

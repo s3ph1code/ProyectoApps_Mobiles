@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'activity_modality.dart';
 
-/// Un microdescanso publicado: una pausa breve de autocuidado.
+/// Un microdescanso: una pausa breve de autocuidado.
 class Activity extends Equatable {
   final String id;
   final String categoryId;
@@ -18,6 +18,10 @@ class Activity extends Equatable {
   /// Enlace externo opcional (`external_url`).
   final String? externalUrl;
 
+  /// Si las usuarias la ven. Solo el personal (moderación y administración)
+  /// llega a ver los borradores.
+  final bool isPublished;
+
   const Activity({
     required this.id,
     required this.categoryId,
@@ -27,6 +31,7 @@ class Activity extends Equatable {
     required this.durationMinutes,
     this.contentText,
     this.externalUrl,
+    this.isPublished = true,
   });
 
   @override
@@ -39,5 +44,6 @@ class Activity extends Equatable {
     durationMinutes,
     contentText,
     externalUrl,
+    isPublished,
   ];
 }

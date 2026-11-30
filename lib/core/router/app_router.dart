@@ -9,6 +9,10 @@ import '../../features/activities/domain/entities/activity_modality.dart';
 import '../../features/activities/presentation/bloc/activities_bloc.dart';
 import '../../features/activities/presentation/bloc/activities_event.dart';
 import '../../features/activities/presentation/bloc/activity_detail_bloc.dart';
+import '../../features/activities/presentation/bloc/activity_editor_bloc.dart';
+import '../../features/activities/presentation/bloc/activity_editor_event.dart';
+import '../../features/activities/presentation/bloc/manage_activities_bloc.dart';
+import '../../features/activities/presentation/bloc/manage_activities_event.dart';
 import '../../features/activities/presentation/bloc/activity_detail_event.dart';
 import '../../features/activities/presentation/bloc/activity_session_bloc.dart';
 import '../../features/activities/presentation/bloc/activity_session_event.dart';
@@ -16,6 +20,8 @@ import '../../features/activities/presentation/bloc/saved_activities_bloc.dart';
 import '../../features/activities/presentation/bloc/saved_activities_event.dart';
 import '../../features/activities/presentation/pages/activities_page.dart';
 import '../../features/activities/presentation/pages/activity_detail_page.dart';
+import '../../features/activities/presentation/pages/activity_editor_page.dart';
+import '../../features/activities/presentation/pages/manage_activities_page.dart';
 import '../../features/activities/presentation/pages/activity_session_page.dart';
 import '../../features/activities/presentation/pages/saved_activities_page.dart';
 import '../../features/activities/presentation/services/link_opener.dart';
@@ -130,6 +136,8 @@ class AppRoutes {
   static const moderation = '/profile/moderation';
   static const administration = '/profile/administration';
   static const reportDetail = '/profile/moderation/report';
+  static const manageActivities = '/profile/manage-activities';
+  static const activityEditor = '/profile/manage-activities/edit';
 
   static String activityDetailPath(String id) => '/activities/$id';
   static String activitySessionPath(String id) => '/activities/$id/session';
@@ -549,6 +557,37 @@ class AppRouter {
                             ),
                             child: const ReportDetailPage(),
                           ),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'manage-activities',
+                      // Solo moderadoras y administradoras; el resto vuelve al perfil.
+                      redirect: (context, state) =>
+                          moderationRedirect(sl<ResolveModerator>()),
+                      builder: (context, state) => BlocProvider(
+                        create: (_) =>
+                            sl<ManageActivitiesBloc>()
+                              ..add(const ManageActivitiesStarted()),
+                        child: const ManageActivitiesPage(),
+                      ),
+                      routes: [
+                        GoRoute(
+                          path: 'edit',
+                          redirect: (context, state) =>
+                              moderationRedirect(sl<ResolveModerator>()),
+                          builder: (context, state) {
+                            // Sin actividad en `extra` el formulario crea una.
+                            final initial = state.extra is Activity
+                                ? state.extra as Activity
+                                : null;
+                            return BlocProvider(
+                              create: (_) =>
+                                  sl<ActivityEditorBloc>(param1: initial)
+                                    ..add(const ActivityEditorStarted()),
+                              child: ActivityEditorPage(initial: initial),
+                            );
+                          },
                         ),
                       ],
                     ),

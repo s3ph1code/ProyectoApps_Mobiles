@@ -64,7 +64,12 @@ import 'features/profile/data/datasources/profile_remote_datasource.dart';
 import 'features/activities/data/datasources/activities_remote_datasource.dart';
 import 'features/activities/data/repositories/activities_repository_impl.dart';
 import 'features/activities/domain/repositories/activities_repository.dart';
+import 'features/activities/domain/entities/activity.dart';
 import 'features/activities/domain/usecases/abandon_activity_session.dart';
+import 'features/activities/domain/usecases/create_activity.dart';
+import 'features/activities/domain/usecases/get_managed_activities.dart';
+import 'features/activities/domain/usecases/set_activity_published.dart';
+import 'features/activities/domain/usecases/update_activity.dart';
 import 'features/activities/domain/usecases/finish_activity_session.dart';
 import 'features/activities/domain/usecases/get_activities.dart';
 import 'features/activities/domain/usecases/get_activity_by_id.dart';
@@ -75,6 +80,8 @@ import 'features/activities/domain/usecases/start_activity_session.dart';
 import 'features/activities/domain/usecases/unsave_activity.dart';
 import 'features/activities/presentation/bloc/activities_bloc.dart';
 import 'features/activities/presentation/bloc/activity_detail_bloc.dart';
+import 'features/activities/presentation/bloc/activity_editor_bloc.dart';
+import 'features/activities/presentation/bloc/manage_activities_bloc.dart';
 import 'features/activities/presentation/bloc/activity_session_bloc.dart';
 import 'features/activities/presentation/bloc/saved_activities_bloc.dart';
 import 'features/activities/presentation/services/link_opener.dart';
@@ -285,6 +292,20 @@ void _registerActivities() {
   sl.registerLazySingleton(() => GetSavedActivities(sl()));
   sl.registerLazySingleton(() => SaveActivity(sl()));
   sl.registerLazySingleton(() => UnsaveActivity(sl()));
+  // Gestión de microdescansos (S3-13): pasan por ResolveModerator, que se
+  // registra con moderación; get_it lo resuelve al primer uso.
+  sl.registerLazySingleton(
+    () => GetManagedActivities(resolveModerator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => CreateActivity(resolveModerator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => UpdateActivity(resolveModerator: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => SetActivityPublished(resolveModerator: sl(), repository: sl()),
+  );
 
   sl.registerFactory(
     () => ActivitiesBloc(getActivityCategories: sl(), getActivities: sl()),
@@ -296,6 +317,21 @@ void _registerActivities() {
       startActivitySession: sl(),
       finishActivitySession: sl(),
       abandonActivitySession: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => ManageActivitiesBloc(
+      getManagedActivities: sl(),
+      getActivityCategories: sl(),
+      setActivityPublished: sl(),
+    ),
+  );
+  sl.registerFactoryParam<ActivityEditorBloc, Activity?, void>(
+    (initial, _) => ActivityEditorBloc(
+      initial: initial,
+      getActivityCategories: sl(),
+      createActivity: sl(),
+      updateActivity: sl(),
     ),
   );
   sl.registerFactory(

@@ -122,6 +122,14 @@ class _ProfileContentView extends StatelessWidget {
                 subtitle: 'Reportes de la comunidad',
                 onTap: () => context.push(AppRoutes.moderation),
               ),
+            if (role?.canModerate ?? false)
+              _SettingsRow(
+                key: 'manage_activities',
+                icon: Icons.spa_outlined,
+                title: 'Gestionar microdescansos',
+                subtitle: 'Crear, editar y publicar actividades',
+                onTap: () => context.push(AppRoutes.manageActivities),
+              ),
             if (role?.canAdminister ?? false)
               _SettingsRow(
                 key: 'administration',

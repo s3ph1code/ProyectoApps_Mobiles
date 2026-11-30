@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../entities/activity.dart';
 import '../entities/activity_category.dart';
+import '../entities/activity_draft.dart';
 import '../entities/activity_session.dart';
 
 abstract class ActivitiesRepository {
@@ -48,5 +49,24 @@ abstract class ActivitiesRepository {
   Future<Either<Failure, void>> unsaveActivity({
     required String userId,
     required String activityId,
+  });
+
+  /// Todas las actividades, también los borradores, ordenadas por título.
+  /// La RLS solo las entrega completas al personal.
+  Future<Either<Failure, List<Activity>>> getManagedActivities();
+
+  /// Crea una actividad a partir de [draft] y la devuelve tal como quedó.
+  Future<Either<Failure, Activity>> createActivity(ActivityDraft draft);
+
+  /// Reemplaza el contenido de la actividad [activityId] por el de [draft].
+  Future<Either<Failure, Activity>> updateActivity({
+    required String activityId,
+    required ActivityDraft draft,
+  });
+
+  /// Publica o despublica la actividad [activityId].
+  Future<Either<Failure, Activity>> setActivityPublished({
+    required String activityId,
+    required bool isPublished,
   });
 }
