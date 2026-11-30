@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../domain/entities/post.dart';
+import '../../domain/entities/post_media_item.dart';
 import '../utils/community_format.dart';
 import 'post_reaction_bar.dart';
 import 'save_post_button.dart';
@@ -91,6 +92,14 @@ class PostCard extends StatelessWidget {
           overflow: expanded ? null : TextOverflow.ellipsis,
           style: textTheme.bodyMedium?.copyWith(height: 1.45),
         ),
+        if (post.media.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _PostMediaGallery(
+            postId: post.id,
+            media: post.media,
+            expanded: expanded,
+          ),
+        ],
         if (post.categories.isNotEmpty) ...[
           const SizedBox(height: 12),
           Wrap(
@@ -155,6 +164,117 @@ class PostCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: decoration,
           child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class _PostMediaGallery extends StatelessWidget {
+  final String postId;
+  final List<PostMediaItem> media;
+  final bool expanded;
+
+  const _PostMediaGallery({
+    required this.postId,
+    required this.media,
+    required this.expanded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (expanded) {
+      return Column(
+        key: Key('post_media_gallery_$postId'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < media.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+              child: AspectRatio(
+                aspectRatio: 16 / 10,
+                child: _PostMediaImage(
+                  key: Key('post_media_item_${media[i].id}'),
+                  url: media[i].url,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    if (media.length == 1) {
+      return ClipRRect(
+        key: Key('post_media_gallery_$postId'),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        child: SizedBox(
+          height: 180,
+          width: double.infinity,
+          child: _PostMediaImage(
+            key: Key('post_media_item_${media.first.id}'),
+            url: media.first.url,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      key: Key('post_media_gallery_$postId'),
+      height: 132,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: media.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = media[index];
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            child: SizedBox(
+              width: 148,
+              height: 132,
+              child: _PostMediaImage(
+                key: Key('post_media_item_${item.id}'),
+                url: item.url,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PostMediaImage extends StatelessWidget {
+  final String url;
+
+  const _PostMediaImage({super.key, required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(
+          color: AppColors.beige.withValues(alpha: 0.6),
+          alignment: Alignment.center,
+          child: const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        );
+      },
+      errorBuilder: (_, _, _) => Container(
+        color: AppColors.beige.withValues(alpha: 0.7),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.image_outlined,
+          size: 28,
+          color: AppColors.inkSoft,
         ),
       ),
     );

@@ -204,3 +204,18 @@ class ReportDetailsTooLongFailure extends Failure {
   const ReportDetailsTooLongFailure()
     : super('Los detalles pueden tener hasta 500 caracteres. Acórtalos un poco.');
 }
+
+class PostMediaTooManyFailure extends Failure {
+  const PostMediaTooManyFailure()
+    : super('Puedes adjuntar hasta 3 imágenes por publicación.');
+}
+
+class PostMediaTypeNotAllowedFailure extends Failure {
+  const PostMediaTypeNotAllowedFailure()
+    : super('Solo puedes adjuntar imágenes en formato JPG o PNG.');
+}
+
+class PostMediaTooLargeFailure extends Failure {
+  const PostMediaTooLargeFailure()
+    : super('Cada imagen puede pesar hasta 5 MB. Elige una más liviana.');
+}

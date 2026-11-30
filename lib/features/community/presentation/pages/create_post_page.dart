@@ -4,19 +4,24 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../domain/entities/post_image.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
 import '../../domain/usecases/create_post.dart';
+import '../../domain/usecases/upload_post_media.dart';
 import '../bloc/create_post_bloc.dart';
 import '../bloc/create_post_event.dart';
 import '../bloc/create_post_state.dart';
+import '../services/post_image_picker.dart';
 import '../widgets/community_message_view.dart';
 
 /// «Escribir»: compartir una experiencia, una pregunta o un mensaje.
 ///
 /// Al publicar se cierra devolviendo `true`, para que el feed se actualice.
 class CreatePostPage extends StatefulWidget {
-  const CreatePostPage({super.key});
+  final PostImagePicker? imagePicker;
+
+  const CreatePostPage({super.key, this.imagePicker});
 
   @override
   State<CreatePostPage> createState() => _CreatePostPageState();
@@ -24,6 +29,7 @@ class CreatePostPage extends StatefulWidget {
 
 class _CreatePostPageState extends State<CreatePostPage> {
   late final TextEditingController _body;
+  late final PostImagePicker _picker;
 
   @override
   void initState() {
@@ -31,6 +37,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     _body = TextEditingController(
       text: context.read<CreatePostBloc>().state.body,
     );
+    _picker = widget.imagePicker ?? ImagePickerPostImagePicker();
   }
 
   @override
@@ -73,101 +80,134 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   const CreatePostStarted(),
                 ),
               ),
-              _ => _Form(state: state, controller: _body),
+              _ => _Form(
+                state: state,
+                controller: _body,
+                onPickImage: _pickImage,
+              ),
             },
           ),
         );
       },
     );
   }
+
+  Future<void> _pickImage() async {
+    final bloc = context.read<CreatePostBloc>();
+    final image = await _picker.pickImage();
+    if (!mounted || image == null) return;
+    bloc.add(CreatePostImageAdded(image));
+  }
 }
 
 class _Form extends StatelessWidget {
   final CreatePostState state;
   final TextEditingController controller;
+  final Future<void> Function() onPickImage;
 
-  const _Form({required this.state, required this.controller});
+  const _Form({
+    required this.state,
+    required this.controller,
+    required this.onPickImage,
+  });
 
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<CreatePostBloc>();
     final textTheme = Theme.of(context).textTheme;
-    final enabled = !state.isSubmitting;
+    final enabled = !state.isSubmitting && !state.hasMediaUploadFailure;
+    final canEditMedia = !state.isSubmitting;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            children: [
-              const _SectionTitle('¿Qué quieres compartir?'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final type in PostType.values)
-                    ChoiceChip(
-                      key: Key('create_post_type_${type.code}'),
-                      label: Text(type.label),
-                      selected: state.type == type,
-                      showCheckmark: false,
-                      selectedColor: AppColors.sage.withValues(alpha: 0.18),
-                      onSelected: enabled
-                          ? (_) => bloc.add(CreatePostTypeChanged(type))
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle('Categorías'),
-              Text(
-                'Elige una o más para que otras madres te encuentren.',
-                style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final category in state.categories)
-                    FilterChip(
-                      key: Key('create_post_category_${category.id}'),
-                      label: Text(category.name),
-                      selected: state.selectedCategoryIds.contains(category.id),
-                      selectedColor: AppColors.sage.withValues(alpha: 0.18),
-                      checkmarkColor: AppColors.sageDark,
-                      onSelected: enabled
-                          ? (_) =>
-                                bloc.add(CreatePostCategoryToggled(category.id))
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle('Tu mensaje'),
-              TextField(
-                key: const Key('create_post_body'),
-                controller: controller,
-                enabled: enabled,
-                minLines: 5,
-                maxLines: 10,
-                maxLength: CreatePost.maxBodyLength,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Escribe con tus palabras. Aquí nadie te juzga.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('¿Qué quieres compartir?'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in PostType.values)
+                      ChoiceChip(
+                        key: Key('create_post_type_${type.code}'),
+                        label: Text(type.label),
+                        selected: state.type == type,
+                        showCheckmark: false,
+                        selectedColor: AppColors.sage.withValues(alpha: 0.18),
+                        onSelected: enabled
+                            ? (_) => bloc.add(CreatePostTypeChanged(type))
+                            : null,
+                      ),
+                  ],
                 ),
-                onChanged: (value) => bloc.add(CreatePostBodyChanged(value)),
-              ),
-              const SizedBox(height: 12),
-              const _SectionTitle('¿Quién puede verla?'),
-              for (final visibility in PostVisibility.values)
-                _VisibilityOption(
-                  visibility: visibility,
-                  selected: state.visibility == visibility,
+                const SizedBox(height: 20),
+                const _SectionTitle('Categorías'),
+                Text(
+                  'Elige una o más para que otras madres te encuentren.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final category in state.categories)
+                      FilterChip(
+                        key: Key('create_post_category_${category.id}'),
+                        label: Text(category.name),
+                        selected: state.selectedCategoryIds.contains(
+                          category.id,
+                        ),
+                        selectedColor: AppColors.sage.withValues(alpha: 0.18),
+                        checkmarkColor: AppColors.sageDark,
+                        onSelected: enabled
+                            ? (_) => bloc.add(
+                                CreatePostCategoryToggled(category.id),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const _SectionTitle('Tu mensaje'),
+                TextField(
+                  key: const Key('create_post_body'),
+                  controller: controller,
                   enabled: enabled,
+                  minLines: 5,
+                  maxLines: 10,
+                  maxLength: CreatePost.maxBodyLength,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Escribe con tus palabras. Aquí nadie te juzga.',
+                  ),
+                  onChanged: (value) => bloc.add(CreatePostBodyChanged(value)),
                 ),
-            ],
+                const SizedBox(height: 12),
+                const _SectionTitle('¿Quién puede verla?'),
+                for (final visibility in PostVisibility.values)
+                  _VisibilityOption(
+                    visibility: visibility,
+                    selected: state.visibility == visibility,
+                    enabled: enabled,
+                  ),
+                const SizedBox(height: 12),
+                _PostImagesSection(
+                  images: state.images,
+                  canAddMore: state.canAddMoreImages,
+                  enabled: canEditMedia,
+                  onAdd: onPickImage,
+                  onRemove: (index) => bloc.add(CreatePostImageRemoved(index)),
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
@@ -185,18 +225,139 @@ class _Form extends StatelessWidget {
               ],
               ElevatedButton(
                 key: const Key('create_post_submit'),
-                onPressed: enabled
-                    ? () => bloc.add(const CreatePostSubmitted())
-                    : null,
+                onPressed: state.isSubmitting
+                    ? null
+                    : () => bloc.add(
+                        state.hasMediaUploadFailure
+                            ? const CreatePostMediaRetryRequested()
+                            : const CreatePostSubmitted(),
+                      ),
                 child: state.isSubmitting
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Publicar'),
+                    : Text(
+                        state.hasMediaUploadFailure
+                            ? 'Reintentar subida'
+                            : 'Publicar',
+                      ),
               ),
+              if (state.hasMediaUploadFailure) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  key: const Key('create_post_continue_without_media'),
+                  onPressed: state.isSubmitting
+                      ? null
+                      : () => bloc.add(
+                          const CreatePostContinueWithoutMediaRequested(),
+                        ),
+                  child: const Text('Continuar sin imágenes'),
+                ),
+              ],
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PostImagesSection extends StatelessWidget {
+  final List<PostImage> images;
+  final bool canAddMore;
+  final bool enabled;
+  final Future<void> Function() onAdd;
+  final ValueChanged<int> onRemove;
+
+  const _PostImagesSection({
+    required this.images,
+    required this.canAddMore,
+    required this.enabled,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionTitle('Imágenes (opcional)'),
+        Text(
+          '${images.length}/${UploadPostMedia.maxImages} · JPG o PNG, hasta 5 MB cada una.',
+          key: const Key('create_post_images_hint'),
+          style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+        ),
+        const SizedBox(height: 10),
+        if (images.isNotEmpty) ...[
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: images.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final image = images[index];
+                return Stack(
+                  key: Key('create_post_image_preview_$index'),
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                      child: Image.memory(
+                        image.bytes,
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 96,
+                          height: 96,
+                          color: AppColors.beige,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.image_outlined,
+                            color: AppColors.inkSoft,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Material(
+                        color: AppColors.ink.withValues(alpha: 0.72),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: Key('create_post_image_remove_$index'),
+                          customBorder: const CircleBorder(),
+                          onTap: enabled ? () => onRemove(index) : null,
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        OutlinedButton.icon(
+          key: const Key('create_post_add_image'),
+          onPressed: enabled && canAddMore ? onAdd : null,
+          icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
+          label: Text(
+            images.isEmpty ? 'Agregar imagen' : 'Agregar otra imagen',
           ),
         ),
       ],

@@ -5,6 +5,8 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/community_category.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/post_comment.dart';
+import '../../domain/entities/post_image.dart';
+import '../../domain/entities/post_media_item.dart';
 import '../../domain/entities/post_type.dart';
 import '../../domain/entities/post_visibility.dart';
 import '../../domain/entities/reaction_type.dart';
@@ -141,6 +143,16 @@ class CommunityRepositoryImpl implements CommunityRepository {
       );
       return remoteDataSource.fetchPostById(id);
     });
+  }
+
+  @override
+  Future<Either<Failure, List<PostMediaItem>>> uploadPostMedia({
+    required String postId,
+    required List<PostImage> images,
+  }) {
+    return _guard(
+      () => remoteDataSource.uploadPostMedia(postId: postId, images: images),
+    );
   }
 
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() run) async {
