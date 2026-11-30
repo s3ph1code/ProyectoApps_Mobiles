@@ -1,3 +1,6 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +21,10 @@ class SavedActivitiesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Actividades guardadas')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.activities),
+        title: const Text('Actividades guardadas'),
+      ),
       body: SafeArea(
         child: BlocConsumer<SavedActivitiesBloc, SavedActivitiesState>(
           listenWhen: (previous, current) =>
@@ -31,22 +37,24 @@ class SavedActivitiesPage extends StatelessWidget {
                   duration: const Duration(seconds: 3),
                 ),
               );
-              context
-                  .read<SavedActivitiesBloc>()
-                  .add(const SavedActivitiesNoticeDismissed());
+              context.read<SavedActivitiesBloc>().add(
+                const SavedActivitiesNoticeDismissed(),
+              );
             }
           },
           builder: (context, state) => switch (state) {
-            SavedActivitiesInitial() || SavedActivitiesLoading() => const Center(
+            SavedActivitiesInitial() ||
+            SavedActivitiesLoading() => const Center(
               key: Key('saved_activities_loading'),
               child: CircularProgressIndicator(),
             ),
             SavedActivitiesFailure(:final message) => _ErrorView(
               message: message,
             ),
-            SavedActivitiesLoaded(:final activities) => activities.isEmpty
-                ? const _EmptyView()
-                : _SavedActivitiesList(activities: activities),
+            SavedActivitiesLoaded(:final activities) =>
+              activities.isEmpty
+                  ? const _EmptyView()
+                  : _SavedActivitiesList(activities: activities),
           },
         ),
       ),
@@ -94,7 +102,11 @@ class _SavedActivityCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+            ),
             borderRadius: BorderRadius.circular(AppRadii.md),
             border: Border.all(color: AppColors.lineSoft),
           ),
@@ -105,10 +117,7 @@ class _SavedActivityCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      activity.title,
-                      style: textTheme.titleMedium,
-                    ),
+                    child: Text(activity.title, style: textTheme.titleMedium),
                   ),
                   const SizedBox(width: 8),
                   SaveActivityButton(activity: activity),
@@ -261,7 +270,11 @@ class _ErrorView extends StatelessWidget {
             key: const Key('saved_activities_error'),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+              ),
               borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(color: AppColors.error),
             ),
@@ -274,9 +287,10 @@ class _ErrorView extends StatelessWidget {
           const SizedBox(height: 16),
           ElevatedButton(
             key: const Key('saved_activities_retry_button'),
-            onPressed: () => context
-                .read<SavedActivitiesBloc>()
-                .add(const SavedActivitiesRequested()),
+            style: doulappPrimaryButtonStyle(),
+            onPressed: () => context.read<SavedActivitiesBloc>().add(
+              const SavedActivitiesRequested(),
+            ),
             child: const Text('Reintentar'),
           ),
         ],

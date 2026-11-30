@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -20,7 +23,10 @@ class BlockedUsersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Usuarias bloqueadas')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.privacy),
+        title: const Text('Usuarias bloqueadas'),
+      ),
       body: SafeArea(
         child: BlocConsumer<BlockedUsersBloc, BlockedUsersState>(
           listenWhen: (previous, current) =>
@@ -100,7 +106,11 @@ class _BlockedTile extends StatelessWidget {
       key: Key('blocked_${user.userId}'),
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.lg),
         border: Border.all(color: AppColors.lineSoft),
       ),

@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -38,7 +41,10 @@ class PostDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Publicación')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.community),
+        title: const Text('Publicación'),
+      ),
       // El cuadro de comentar sube con el teclado.
       body: SafeArea(
         child: ShareNoticeListener(

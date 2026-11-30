@@ -98,7 +98,11 @@ class PrivacyPage extends StatelessWidget {
               key: const Key('privacy_data_use'),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+                ),
                 borderRadius: BorderRadius.circular(AppRadii.lg),
                 border: Border.all(color: AppColors.lineSoft),
               ),

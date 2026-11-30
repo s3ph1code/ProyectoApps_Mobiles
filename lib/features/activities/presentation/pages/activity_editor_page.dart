@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -95,6 +98,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
 
         return Scaffold(
           appBar: AppBar(
+            leading: const DoulappBack(fallback: AppRoutes.manageActivities),
             title: Text(_isEditing ? 'Editar actividad' : 'Nueva actividad'),
           ),
           body: SafeArea(
@@ -226,7 +230,11 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
       child: Column(
@@ -237,9 +245,8 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
             Text(
               error,
               key: const Key('activity_editor_error'),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.error),
             ),
             const SizedBox(height: 8),
           ],

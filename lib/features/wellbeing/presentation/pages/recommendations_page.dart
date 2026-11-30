@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +20,10 @@ class RecommendationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Esto puede ayudarte')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.needs),
+        title: const Text('Esto puede ayudarte'),
+      ),
       body: SafeArea(
         child: BlocBuilder<NeedsBloc, NeedsState>(
           builder: (context, state) => switch (state) {
@@ -90,7 +96,11 @@ class _RecommendationCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+          ),
           borderRadius: BorderRadius.circular(AppRadii.md),
           border: Border.all(color: AppColors.lineSoft),
         ),
@@ -104,10 +114,7 @@ class _RecommendationCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                recommendation.message,
-                style: textTheme.bodyLarge,
-              ),
+              child: Text(recommendation.message, style: textTheme.bodyLarge),
             ),
             if (route != null) ...[
               const SizedBox(width: 8),

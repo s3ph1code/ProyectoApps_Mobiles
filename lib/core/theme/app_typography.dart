@@ -7,23 +7,23 @@ class AppTypography {
   AppTypography._();
 
   static TextTheme get textTheme => TextTheme(
-    displaySmall: GoogleFonts.fraunces(
+    displaySmall: GoogleFonts.inter(
       fontSize: 31,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -0.55,
       height: 1.17,
       color: AppColors.ink,
     ),
-    headlineMedium: GoogleFonts.fraunces(
+    headlineMedium: GoogleFonts.inter(
       fontSize: 26,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -0.4,
       height: 1.22,
       color: AppColors.ink,
     ),
-    headlineSmall: GoogleFonts.fraunces(
+    headlineSmall: GoogleFonts.inter(
       fontSize: 21,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -0.25,
       height: 1.28,
       color: AppColors.ink,

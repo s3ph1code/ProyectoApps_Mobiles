@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -39,7 +42,10 @@ class _RoleAdminPageState extends State<RoleAdminPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Administración')),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.profile),
+        title: const Text('Administración'),
+      ),
       body: SafeArea(
         child: BlocConsumer<RoleAdminBloc, RoleAdminState>(
           listenWhen: (previous, current) =>
@@ -176,7 +182,11 @@ class _UserTile extends StatelessWidget {
       key: Key('admin_user_${user.id}'),
       padding: EdgeInsets.fromLTRB(14, 12, 10, user.isAdmin ? 12 : 6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.lg),
         border: Border.all(color: AppColors.lineSoft),
       ),

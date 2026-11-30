@@ -1,3 +1,5 @@
+import '../../../../core/widgets/doulapp_glass.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -53,8 +55,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (!_acceptedTerms) {
       setState(() {
-        _localError =
-            'Para crear tu cuenta, acepta los términos y la política de privacidad.';
+        _localError = 'Para crear tu cuenta, acepta los términos y la política de privacidad.';
       });
       return;
     }
@@ -122,7 +123,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                 vertical: 14,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xF5FFFFFF),
+                                    Color(0xC9F5E6FF),
+                                  ],
+                                ),
                                 borderRadius: BorderRadius.circular(
                                   AppRadii.md,
                                 ),
@@ -264,6 +272,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           const SizedBox(height: 16),
                           ElevatedButton(
                             key: const Key('register_submit_button'),
+                            style: doulappPrimaryButtonStyle(),
                             onPressed: isLoading ? null : _submit,
                             child: isLoading
                                 ? const SizedBox(

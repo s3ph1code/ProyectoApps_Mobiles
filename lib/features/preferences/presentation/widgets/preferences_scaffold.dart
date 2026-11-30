@@ -1,3 +1,6 @@
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/doulapp_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,7 +24,10 @@ class PreferencesScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        leading: const DoulappBack(fallback: AppRoutes.profile),
+        title: Text(title),
+      ),
       body: SafeArea(
         child: BlocConsumer<PreferencesBloc, PreferencesState>(
           listenWhen: (previous, current) =>

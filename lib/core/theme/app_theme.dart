@@ -13,7 +13,7 @@ class AppTheme {
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,
-    scaffoldBackgroundColor: AppColors.cream,
+    scaffoldBackgroundColor: Colors.transparent,
     colorScheme: const ColorScheme.light(
       primary: AppColors.sage,
       onPrimary: Colors.white,
@@ -32,7 +32,9 @@ class AppTheme {
     ),
     textTheme: AppTypography.textTheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.cream,
+      backgroundColor: const Color(0xEAFBF2FF),
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       foregroundColor: AppColors.ink,
       elevation: 0,
       centerTitle: false,
@@ -45,7 +47,8 @@ class AppTheme {
         disabledBackgroundColor: AppColors.sageLight,
         disabledForegroundColor: Colors.white,
         minimumSize: const Size.fromHeight(touchTargetHeight),
-        elevation: 0,
+        elevation: 2,
+        shadowColor: const Color(0x557C32C9),
         shape: const StadiumBorder(),
         textStyle: AppTypography.textTheme.labelLarge,
       ),
@@ -67,8 +70,8 @@ class AppTheme {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      fillColor: const Color(0xAAFFFFFF),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
       hintStyle: AppTypography.textTheme.bodyMedium,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.md),
@@ -108,7 +111,10 @@ class AppTheme {
       checkmarkColor: AppColors.sageDark,
       side: const BorderSide(color: AppColors.lineSoft),
       shape: const StadiumBorder(),
-      labelStyle: AppTypography.textTheme.labelLarge?.copyWith(fontSize: 14),
+      labelStyle: AppTypography.textTheme.labelLarge?.copyWith(
+        fontSize: 14,
+        color: AppColors.ink,
+      ),
       secondaryLabelStyle: AppTypography.textTheme.labelLarge?.copyWith(
         fontSize: 14,
         color: AppColors.sageDark,

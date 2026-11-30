@@ -47,8 +47,7 @@ class SupportPage extends StatelessWidget {
                   key: const Key('support_card_helpline'),
                   icon: Icons.phone_in_talk_outlined,
                   title: 'Líneas de orientación y apoyo',
-                  subtitle:
-                      'Acompañamiento gratuito y confidencial en salud emocional.',
+                  subtitle: 'Acompañamiento gratuito y confidencial en salud emocional.',
                   onTap: () => _showHelplineInfo(context),
                 ),
                 const SizedBox(height: 14),
@@ -56,8 +55,7 @@ class SupportPage extends StatelessWidget {
                   key: const Key('support_card_community'),
                   icon: Icons.forum_outlined,
                   title: 'Comunidad de madres',
-                  subtitle:
-                      'Un espacio seguro para compartir y escuchar experiencias.',
+                  subtitle: 'Un espacio seguro para compartir y escuchar experiencias.',
                   onTap: () => context.push(AppRoutes.community),
                 ),
                 const SizedBox(height: 14),
@@ -65,8 +63,7 @@ class SupportPage extends StatelessWidget {
                   key: const Key('support_card_network'),
                   icon: Icons.favorite_outline_rounded,
                   title: 'Tus personas de confianza',
-                  subtitle:
-                      'Ten a mano a familiares o amistades que puedan darte una mano hoy.',
+                  subtitle: 'Ten a mano a familiares o amistades que puedan darte una mano hoy.',
                   onTap: () => _showNetworkTips(context),
                 ),
               ],
@@ -96,17 +93,14 @@ class SupportPage extends StatelessWidget {
             children: [
               Text(
                 'Líneas de orientación y escucha',
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(ctx).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 10),
               Text(
                 'Si sientes que necesitas hablar con alguien ahora mismo, recuerda que hay profesionales disponibles para escucharte sin juzgar.',
-                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.inkSoft,
-                  height: 1.45,
-                ),
+                style: Theme.of(ctx).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.inkSoft, height: 1.45),
               ),
               const SizedBox(height: 16),
               Container(
@@ -165,17 +159,14 @@ class SupportPage extends StatelessWidget {
             children: [
               Text(
                 'Pedir ayuda es un acto de amor',
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(ctx).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 10),
               Text(
                 'A veces ayuda delegar una tarea puntual: que alguien te lleve un vaso de agua, sostenga al bebé unos minutos o te prepare algo caliente. No tienes que demostrar nada.',
-                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.inkSoft,
-                  height: 1.45,
-                ),
+                style: Theme.of(ctx).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.inkSoft, height: 1.45),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
@@ -216,7 +207,11 @@ class _SupportCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF5FFFFFF), Color(0xC9F5E6FF)],
+            ),
             borderRadius: BorderRadius.circular(AppRadii.lg),
             border: Border.all(color: AppColors.lineSoft),
             boxShadow: const [
