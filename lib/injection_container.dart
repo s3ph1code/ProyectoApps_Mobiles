@@ -104,9 +104,11 @@ import 'features/moderation/domain/entities/content_report.dart';
 import 'features/moderation/domain/repositories/moderation_repository.dart';
 import 'features/moderation/domain/usecases/get_reports.dart';
 import 'features/moderation/domain/usecases/moderate_content.dart';
+import 'features/moderation/domain/usecases/report_content.dart';
 import 'features/moderation/domain/usecases/resolve_moderator.dart';
 import 'features/moderation/domain/usecases/update_report_status.dart';
 import 'features/moderation/presentation/bloc/moderation_bloc.dart';
+import 'features/moderation/presentation/bloc/report_bloc.dart';
 import 'features/moderation/presentation/bloc/report_detail_bloc.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/domain/repositories/profile_repository.dart';
@@ -382,6 +384,9 @@ void _registerModeration() {
   );
 
   sl.registerLazySingleton(
+    () => ReportContent(getCurrentUser: sl(), repository: sl()),
+  );
+  sl.registerLazySingleton(
     () => ResolveModerator(getCurrentUser: sl(), getUserRoles: sl()),
   );
   sl.registerLazySingleton(
@@ -394,6 +399,7 @@ void _registerModeration() {
     () => ModerateContent(resolveModerator: sl(), repository: sl()),
   );
 
+  sl.registerFactory(() => ReportBloc(reportContent: sl()));
   sl.registerFactory(() => ModerationBloc(getReports: sl()));
   sl.registerFactoryParam<ReportDetailBloc, ContentReport, void>(
     (report, _) => ReportDetailBloc(

@@ -184,3 +184,23 @@ class SearchTooShortFailure extends Failure {
   const SearchTooShortFailure()
     : super('Escribe al menos 2 letras para buscar.');
 }
+
+class InvalidReportTargetFailure extends Failure {
+  const InvalidReportTargetFailure()
+    : super('El reporte debe indicar una publicación o un comentario.');
+}
+
+class CannotReportOwnContentFailure extends Failure {
+  const CannotReportOwnContentFailure()
+    : super('No puedes reportar tu propio contenido.');
+}
+
+class ReportReasonRequiredFailure extends Failure {
+  const ReportReasonRequiredFailure()
+    : super('Elige un motivo para enviar el reporte.');
+}
+
+class ReportDetailsTooLongFailure extends Failure {
+  const ReportDetailsTooLongFailure()
+    : super('Los detalles pueden tener hasta 500 caracteres. Acórtalos un poco.');
+}

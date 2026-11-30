@@ -38,6 +38,7 @@ import '../../features/blocking/presentation/widgets/block_user_menu.dart';
 import '../../features/community/presentation/bloc/comments_bloc.dart';
 import '../../features/community/presentation/bloc/comments_event.dart';
 import '../../features/community/domain/entities/post.dart';
+import '../../features/community/domain/entities/post_comment.dart';
 import '../../features/community/presentation/bloc/create_post_bloc.dart';
 import '../../features/community/presentation/bloc/create_post_event.dart';
 import '../../features/community/presentation/bloc/feed_bloc.dart';
@@ -60,9 +61,11 @@ import '../../features/moderation/domain/entities/content_report.dart';
 import '../../features/moderation/domain/usecases/resolve_moderator.dart';
 import '../../features/moderation/presentation/bloc/moderation_bloc.dart';
 import '../../features/moderation/presentation/bloc/moderation_event.dart';
+import '../../features/moderation/presentation/bloc/report_bloc.dart';
 import '../../features/moderation/presentation/bloc/report_detail_bloc.dart';
 import '../../features/moderation/presentation/pages/moderation_page.dart';
 import '../../features/moderation/presentation/pages/report_detail_page.dart';
+import '../../features/moderation/presentation/widgets/report_sheet.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/preferences/presentation/bloc/preferences_bloc.dart';
 import '../../features/preferences/presentation/bloc/preferences_event.dart';
@@ -153,11 +156,36 @@ class AppRouter {
     // sigue funcionando aunque la pantalla donde se bloqueó ya se cerró.
     late final blockUserBloc = sl<BlockUserBloc>();
 
-    Widget? blockMenu(Post post) {
+    Widget? postMenu(BuildContext context, Post post) {
       if (post.authorId == session?.user?.id) return null;
       return BlockUserMenu(
         authorId: post.authorId,
         authorName: post.authorName,
+        onReport: () => ReportSheet.show(
+          context,
+          bloc: sl<ReportBloc>(),
+          postId: post.id,
+          contentAuthorId: post.authorId,
+          contentBody: post.body,
+          contentAuthorName: post.authorName,
+        ),
+      );
+    }
+
+    Widget? commentMenu(BuildContext context, PostComment comment) {
+      if (comment.authorId == session?.user?.id) return null;
+      return BlockUserMenu(
+        buttonKey: Key('comment_menu_${comment.id}'),
+        authorId: comment.authorId,
+        authorName: comment.authorName,
+        onReport: () => ReportSheet.show(
+          context,
+          bloc: sl<ReportBloc>(),
+          commentId: comment.id,
+          contentAuthorId: comment.authorId,
+          contentBody: comment.body,
+          contentAuthorName: comment.authorName,
+        ),
       );
     }
 
@@ -290,7 +318,7 @@ class AppRouter {
                   current is BlockUserBlocked || current is BlockUserUnblocked,
               listener: (context, _) =>
                   context.read<FeedBloc>().add(const FeedRefreshed()),
-              child: FeedPage(postMenuBuilder: (_, post) => blockMenu(post)),
+              child: FeedPage(postMenuBuilder: postMenu),
             ),
           ),
         ),
@@ -351,7 +379,8 @@ class AppRouter {
                 },
                 child: PostDetailPage(
                   postId: postId,
-                  postMenuBuilder: (_, post) => blockMenu(post),
+                  postMenuBuilder: postMenu,
+                  commentMenuBuilder: commentMenu,
                 ),
               ),
             );
