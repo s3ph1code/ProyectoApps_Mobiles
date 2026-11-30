@@ -148,6 +148,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pantalla Registro'), findsOneWidget);
+
+      // La tecla «Atrás» del sistema vuelve al login en vez de cerrar la app.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pantalla Registro'), findsNothing);
+      expect(find.byKey(const Key('login_to_register_button')), findsOneWidget);
     },
   );
 
