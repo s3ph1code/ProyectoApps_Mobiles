@@ -122,84 +122,92 @@ class _Form extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            children: [
-              const _SectionTitle('¿Qué quieres compartir?'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final type in PostType.values)
-                    ChoiceChip(
-                      key: Key('create_post_type_${type.code}'),
-                      label: Text(type.label),
-                      selected: state.type == type,
-                      showCheckmark: false,
-                      selectedColor: AppColors.sage.withValues(alpha: 0.18),
-                      onSelected: enabled
-                          ? (_) => bloc.add(CreatePostTypeChanged(type))
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle('Categorías'),
-              Text(
-                'Elige una o más para que otras madres te encuentren.',
-                style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final category in state.categories)
-                    FilterChip(
-                      key: Key('create_post_category_${category.id}'),
-                      label: Text(category.name),
-                      selected: state.selectedCategoryIds.contains(category.id),
-                      selectedColor: AppColors.sage.withValues(alpha: 0.18),
-                      checkmarkColor: AppColors.sageDark,
-                      onSelected: enabled
-                          ? (_) =>
-                                bloc.add(CreatePostCategoryToggled(category.id))
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle('Tu mensaje'),
-              TextField(
-                key: const Key('create_post_body'),
-                controller: controller,
-                enabled: enabled,
-                minLines: 5,
-                maxLines: 10,
-                maxLength: CreatePost.maxBodyLength,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Escribe con tus palabras. Aquí nadie te juzga.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('¿Qué quieres compartir?'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in PostType.values)
+                      ChoiceChip(
+                        key: Key('create_post_type_${type.code}'),
+                        label: Text(type.label),
+                        selected: state.type == type,
+                        showCheckmark: false,
+                        selectedColor: AppColors.sage.withValues(alpha: 0.18),
+                        onSelected: enabled
+                            ? (_) => bloc.add(CreatePostTypeChanged(type))
+                            : null,
+                      ),
+                  ],
                 ),
-                onChanged: (value) => bloc.add(CreatePostBodyChanged(value)),
-              ),
-              const SizedBox(height: 12),
-              _PostImagesSection(
-                images: state.images,
-                canAddMore: state.canAddMoreImages,
-                enabled: canEditMedia,
-                onAdd: onPickImage,
-                onRemove: (index) => bloc.add(CreatePostImageRemoved(index)),
-              ),
-              const SizedBox(height: 16),
-              const _SectionTitle('¿Quién puede verla?'),
-              for (final visibility in PostVisibility.values)
-                _VisibilityOption(
-                  visibility: visibility,
-                  selected: state.visibility == visibility,
+                const SizedBox(height: 20),
+                const _SectionTitle('Categorías'),
+                Text(
+                  'Elige una o más para que otras madres te encuentren.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final category in state.categories)
+                      FilterChip(
+                        key: Key('create_post_category_${category.id}'),
+                        label: Text(category.name),
+                        selected: state.selectedCategoryIds.contains(
+                          category.id,
+                        ),
+                        selectedColor: AppColors.sage.withValues(alpha: 0.18),
+                        checkmarkColor: AppColors.sageDark,
+                        onSelected: enabled
+                            ? (_) => bloc.add(
+                                CreatePostCategoryToggled(category.id),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const _SectionTitle('Tu mensaje'),
+                TextField(
+                  key: const Key('create_post_body'),
+                  controller: controller,
                   enabled: enabled,
+                  minLines: 5,
+                  maxLines: 10,
+                  maxLength: CreatePost.maxBodyLength,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Escribe con tus palabras. Aquí nadie te juzga.',
+                  ),
+                  onChanged: (value) => bloc.add(CreatePostBodyChanged(value)),
                 ),
-            ],
+                const SizedBox(height: 12),
+                const _SectionTitle('¿Quién puede verla?'),
+                for (final visibility in PostVisibility.values)
+                  _VisibilityOption(
+                    visibility: visibility,
+                    selected: state.visibility == visibility,
+                    enabled: enabled,
+                  ),
+                const SizedBox(height: 12),
+                _PostImagesSection(
+                  images: state.images,
+                  canAddMore: state.canAddMoreImages,
+                  enabled: canEditMedia,
+                  onAdd: onPickImage,
+                  onRemove: (index) => bloc.add(CreatePostImageRemoved(index)),
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
