@@ -1,4 +1,29 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:doulapp/features/activities/presentation/bloc/activity_editor_bloc.dart';
+import 'package:doulapp/features/activities/presentation/bloc/activity_editor_event.dart';
+import 'package:doulapp/features/activities/presentation/bloc/activity_editor_state.dart';
+import 'package:doulapp/features/activities/presentation/bloc/manage_activities_bloc.dart';
+import 'package:doulapp/features/activities/presentation/bloc/manage_activities_event.dart';
+import 'package:doulapp/features/activities/presentation/bloc/manage_activities_state.dart';
+import 'package:doulapp/features/activities/presentation/pages/activity_editor_page.dart';
+import 'package:doulapp/features/activities/presentation/pages/manage_activities_page.dart';
+import 'package:doulapp/features/administration/domain/entities/managed_user.dart';
+import 'package:doulapp/features/administration/presentation/bloc/role_admin_bloc.dart';
+import 'package:doulapp/features/administration/presentation/bloc/role_admin_event.dart';
+import 'package:doulapp/features/administration/presentation/bloc/role_admin_state.dart';
+import 'package:doulapp/features/administration/presentation/pages/role_admin_page.dart';
+import 'package:doulapp/features/moderation/domain/entities/content_report.dart';
+import 'package:doulapp/features/moderation/domain/entities/report_reason.dart';
+import 'package:doulapp/features/moderation/domain/entities/report_status.dart';
+import 'package:doulapp/features/moderation/domain/entities/reported_content.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/moderation_bloc.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/moderation_event.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/moderation_state.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/report_detail_bloc.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/report_detail_event.dart';
+import 'package:doulapp/features/moderation/presentation/bloc/report_detail_state.dart';
+import 'package:doulapp/features/moderation/presentation/pages/moderation_page.dart';
+import 'package:doulapp/features/moderation/presentation/pages/report_detail_page.dart';
 import 'package:doulapp/core/widgets/coming_soon.dart';
 import 'package:doulapp/core/widgets/placeholder_page.dart';
 import 'package:doulapp/features/activities/domain/entities/activity.dart';
@@ -220,6 +245,24 @@ MockReactionBloc reactionBlocConReaccion(String postId) {
   );
   return bloc;
 }
+
+class MockModerationBloc extends MockBloc<ModerationEvent, ModerationState>
+    implements ModerationBloc {}
+
+class MockReportDetailBloc
+    extends MockBloc<ReportDetailEvent, ReportDetailState>
+    implements ReportDetailBloc {}
+
+class MockRoleAdminBloc extends MockBloc<RoleAdminEvent, RoleAdminState>
+    implements RoleAdminBloc {}
+
+class MockManageActivitiesBloc
+    extends MockBloc<ManageActivitiesEvent, ManageActivitiesState>
+    implements ManageActivitiesBloc {}
+
+class MockActivityEditorBloc
+    extends MockBloc<ActivityEditorEvent, ActivityEditorState>
+    implements ActivityEditorBloc {}
 
 class MockCreatePostBloc extends MockBloc<CreatePostEvent, CreatePostState>
     implements CreatePostBloc {}
@@ -802,6 +845,164 @@ void main() {
         BlocProvider<CreatePostBloc>.value(
           value: bloc,
           child: const CreatePostPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('moderación y administración', () {
+    final longReport = ContentReport(
+      id: 'rep-1',
+      reason: ReportReason.harassment,
+      details: 'Insulta a otra usuaria en varios comentarios seguidos. ' * 4,
+      status: ReportStatus.pending,
+      createdAt: DateTime.utc(2026, 11, 20, 10),
+      reporterName: 'María Fernanda de los Ángeles Rodríguez',
+      content: ReportedContent(
+        kind: ReportedContentKind.post,
+        id: 'post-1',
+        body: 'Texto de la publicación reportada, bastante largo. ' * 8,
+        authorId: 'author-1',
+        authorName: 'Ana Lucía Gómez de la Torre',
+      ),
+    );
+
+    testWidgets('moderación: lista de reportes (390×844)', (tester) async {
+      final bloc = MockModerationBloc();
+      when(() => bloc.state).thenReturn(
+        ModerationLoaded(
+          filter: ReportStatus.pending,
+          reports: [longReport, longReport, longReport],
+        ),
+      );
+      await pumpOnPhone(
+        tester,
+        BlocProvider<ModerationBloc>.value(
+          value: bloc,
+          child: const ModerationPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('moderación: detalle de un reporte (390×844)', (tester) async {
+      final bloc = MockReportDetailBloc();
+      when(
+        () => bloc.state,
+      ).thenReturn(ReportDetailState(report: longReport, isWorking: true));
+      await pumpOnPhone(
+        tester,
+        BlocProvider<ReportDetailBloc>.value(
+          value: bloc,
+          child: const ReportDetailPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('administración: roles del equipo (390×844)', (tester) async {
+      final bloc = MockRoleAdminBloc();
+      when(() => bloc.state).thenReturn(
+        const RoleAdminState(
+          status: RoleAdminStatus.ready,
+          query: 'María',
+          workingUserId: 'u2',
+          users: [
+            ManagedUser(
+              id: 'u1',
+              displayName: 'María Fernanda de los Ángeles Rodríguez',
+              roles: [AppRole.user, AppRole.moderator],
+            ),
+            ManagedUser(
+              id: 'u2',
+              displayName: 'Ana Lucía Gómez de la Torre',
+              roles: [AppRole.user],
+            ),
+            ManagedUser(
+              id: 'u3',
+              displayName: 'Administración Doulapp',
+              roles: [AppRole.user, AppRole.admin],
+            ),
+          ],
+        ),
+      );
+      await pumpOnPhone(
+        tester,
+        BlocProvider<RoleAdminBloc>.value(
+          value: bloc,
+          child: const RoleAdminPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    const activityCategories = [
+      ActivityCategory(id: 'c1', name: 'Respiración', slug: 'respiracion'),
+      ActivityCategory(
+        id: 'c2',
+        name: 'Movimiento suave y estiramientos',
+        slug: 'movimiento',
+      ),
+      ActivityCategory(id: 'c3', name: 'Descanso', slug: 'descanso'),
+    ];
+    const longActivity = Activity(
+      id: 'a1',
+      categoryId: 'c2',
+      title:
+          'Estiramiento suave de cuello y hombros después de amamantar en la noche',
+      description: 'Una pausa breve.',
+      modality: ActivityModality.practice,
+      durationMinutes: 15,
+      isPublished: false,
+    );
+
+    testWidgets('gestionar microdescansos (390×844)', (tester) async {
+      final bloc = MockManageActivitiesBloc();
+      when(() => bloc.state).thenReturn(
+        const ManageActivitiesState(
+          status: ManageActivitiesStatus.ready,
+          categories: activityCategories,
+          busyIds: {'a1'},
+          activities: [
+            longActivity,
+            Activity(
+              id: 'a2',
+              categoryId: 'c1',
+              title: 'Respiración 4-7-8',
+              description: 'd',
+              modality: ActivityModality.listen,
+              durationMinutes: 3,
+            ),
+          ],
+        ),
+      );
+      await pumpOnPhone(
+        tester,
+        BlocProvider<ManageActivitiesBloc>.value(
+          value: bloc,
+          child: const ManageActivitiesPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('editar microdescanso con un error visible (390×844)', (
+      tester,
+    ) async {
+      final bloc = MockActivityEditorBloc();
+      when(() => bloc.state).thenReturn(
+        const ActivityEditorState(
+          status: ActivityEditorStatus.ready,
+          categories: activityCategories,
+          errorMessage: 'La duración debe ser un número de minutos mayor a 0.',
+        ),
+      );
+      await pumpOnPhone(
+        tester,
+        BlocProvider<ActivityEditorBloc>.value(
+          value: bloc,
+          child: const ActivityEditorPage(initial: longActivity),
         ),
       );
       expect(tester.takeException(), isNull);
