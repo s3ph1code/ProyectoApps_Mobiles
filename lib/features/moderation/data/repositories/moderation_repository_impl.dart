@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/content_report.dart';
+import '../../domain/entities/report_reason.dart';
 import '../../domain/entities/report_status.dart';
 import '../../domain/entities/reported_content.dart';
 import '../../domain/repositories/moderation_repository.dart';
@@ -12,6 +13,29 @@ class ModerationRepositoryImpl implements ModerationRepository {
   final ModerationRemoteDataSource remoteDataSource;
 
   ModerationRepositoryImpl({required this.remoteDataSource});
+
+  @override
+  Future<Either<Failure, ContentReport>> createReport({
+    String? postId,
+    String? commentId,
+    required ReportReason reason,
+    String? details,
+    required String contentAuthorId,
+    String contentBody = '',
+    String? contentAuthorName,
+  }) {
+    return _run<ContentReport>(
+      () => remoteDataSource.createReport(
+        postId: postId,
+        commentId: commentId,
+        reason: reason,
+        details: details,
+        contentAuthorId: contentAuthorId,
+        contentBody: contentBody,
+        contentAuthorName: contentAuthorName,
+      ),
+    );
+  }
 
   @override
   Future<Either<Failure, List<ContentReport>>> getReports(ReportStatus status) {

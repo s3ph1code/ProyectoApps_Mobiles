@@ -51,4 +51,39 @@ class ContentReportModel extends ContentReport {
       ),
     );
   }
+
+  /// Fila recién insertada en `content_reports` sin joins de moderación.
+  factory ContentReportModel.fromCreatedJson(
+    Map<String, dynamic> json, {
+    required String contentAuthorId,
+    String contentBody = '',
+    String? contentAuthorName,
+  }) {
+    final postId = json['post_id'] as String?;
+    final commentId = json['comment_id'] as String?;
+    if ((postId == null) == (commentId == null)) {
+      throw const FormatException(
+        'El reporte debe apuntar exactamente a una publicación o a un comentario.',
+      );
+    }
+
+    return ContentReportModel(
+      id: json['id'] as String,
+      reason: ReportReason.fromCode(json['reason_code'] as String),
+      details: json['details'] as String?,
+      status:
+          ReportStatus.fromCode(json['status'] as String) ??
+          ReportStatus.pending,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      content: ReportedContent(
+        kind: postId != null
+            ? ReportedContentKind.post
+            : ReportedContentKind.comment,
+        id: postId ?? commentId!,
+        body: contentBody,
+        authorId: contentAuthorId,
+        authorName: contentAuthorName,
+      ),
+    );
+  }
 }

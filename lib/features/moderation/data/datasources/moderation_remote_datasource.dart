@@ -4,11 +4,22 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/error/exceptions.dart';
+import '../../domain/entities/report_reason.dart';
 import '../../domain/entities/report_status.dart';
 import '../../domain/entities/reported_content.dart';
 import '../models/content_report_model.dart';
 
 abstract class ModerationRemoteDataSource {
+  Future<ContentReportModel> createReport({
+    String? postId,
+    String? commentId,
+    required ReportReason reason,
+    String? details,
+    required String contentAuthorId,
+    String contentBody = '',
+    String? contentAuthorName,
+  });
+
   Future<List<ContentReportModel>> getReports(ReportStatus status);
 
   Future<void> updateReportStatus({
@@ -38,6 +49,47 @@ class ModerationRemoteDataSourceImpl implements ModerationRemoteDataSource {
       'comment:comments!content_reports_comment_id_fkey('
       'id, body, status, author_id, '
       'author:profiles!comments_author_id_fkey(display_name))';
+
+  static const _createdColumns =
+      'id, post_id, comment_id, reason_code, details, status, created_at';
+
+  @override
+  Future<ContentReportModel> createReport({
+    String? postId,
+    String? commentId,
+    required ReportReason reason,
+    String? details,
+    required String contentAuthorId,
+    String contentBody = '',
+    String? contentAuthorName,
+  }) {
+    return _guard(() async {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) throw const UnauthenticatedException();
+
+      final payload = <String, dynamic>{
+        'reporter_id': userId,
+        if (postId != null) 'post_id': postId,
+        if (commentId != null) 'comment_id': commentId,
+        'reason_code': reason.code,
+        if (details != null && details.isNotEmpty) 'details': details,
+        'status': ReportStatus.pending.code,
+      };
+
+      final row = await client
+          .from('content_reports')
+          .insert(payload)
+          .select(_createdColumns)
+          .single();
+
+      return ContentReportModel.fromCreatedJson(
+        row,
+        contentAuthorId: contentAuthorId,
+        contentBody: contentBody,
+        contentAuthorName: contentAuthorName,
+      );
+    });
+  }
 
   @override
   Future<List<ContentReportModel>> getReports(ReportStatus status) {
