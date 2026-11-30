@@ -67,6 +67,10 @@ import '../../features/moderation/presentation/bloc/report_detail_bloc.dart';
 import '../../features/moderation/presentation/pages/moderation_page.dart';
 import '../../features/moderation/presentation/pages/report_detail_page.dart';
 import '../../features/moderation/presentation/widgets/report_sheet.dart';
+import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
+import '../../features/notifications/presentation/bloc/notifications_event.dart';
+import '../../features/notifications/presentation/pages/notifications_page.dart'
+    as in_app_notifications;
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/preferences/presentation/bloc/preferences_bloc.dart';
 import '../../features/preferences/presentation/bloc/preferences_event.dart';
@@ -120,6 +124,7 @@ class AppRoutes {
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const notifications = '/profile/notifications';
+  static const notificationsInbox = '/notifications';
   static const privacy = '/profile/privacy';
   static const blockedUsers = '/profile/privacy/blocked';
   static const moderation = '/profile/moderation';
@@ -156,6 +161,10 @@ class AppRouter {
     // Un solo bloc de bloqueos para toda la comunidad: así el «Deshacer»
     // sigue funcionando aunque la pantalla donde se bloqueó ya se cerró.
     late final blockUserBloc = sl<BlockUserBloc>();
+
+    // Un solo bloc de notificaciones in-app para mantener sincronizado el
+    // contador de no leídas entre Inicio, Comunidad y la lista de avisos.
+    late final notificationsBloc = sl<NotificationsBloc>();
 
     Widget? postMenu(BuildContext context, Post post) {
       if (post.authorId == session?.user?.id) return null;
@@ -312,6 +321,10 @@ class AppRouter {
               ),
               BlocProvider(create: (_) => sl<SharePostBloc>()),
               BlocProvider.value(value: blockUserBloc),
+              BlocProvider.value(
+                value: notificationsBloc
+                  ..add(const NotificationsUnreadCountRequested()),
+              ),
             ],
             // Al bloquear (o deshacer) el feed se actualiza solo.
             child: BlocListener<BlockUserBloc, BlockUserState>(
@@ -388,6 +401,13 @@ class AppRouter {
           },
         ),
         GoRoute(
+          path: AppRoutes.notificationsInbox,
+          builder: (context, state) => BlocProvider.value(
+            value: notificationsBloc..add(const NotificationsRequested()),
+            child: const in_app_notifications.NotificationsPage(),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.activityDetail,
           builder: (context, state) {
             final activityId = state.pathParameters['id'] ?? '';
@@ -437,8 +457,17 @@ class AppRouter {
         // Pantallas principales: comparten el ProfileBloc (saludo e información
         // del perfil) y la navegación inferior.
         StatefulShellRoute.indexedStack(
-          builder: (context, state, navigationShell) => BlocProvider(
-            create: (_) => sl<ProfileBloc>()..add(const ProfileLoadRequested()),
+          builder: (context, state, navigationShell) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    sl<ProfileBloc>()..add(const ProfileLoadRequested()),
+              ),
+              BlocProvider.value(
+                value: notificationsBloc
+                  ..add(const NotificationsUnreadCountRequested()),
+              ),
+            ],
             child: AppShell(navigationShell: navigationShell),
           ),
           branches: [

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../../domain/entities/community_category.dart';
 import '../../domain/entities/post.dart';
 import '../bloc/feed_bloc.dart';
@@ -37,6 +38,10 @@ class FeedPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Comunidad'),
         actions: [
+          NotificationBellButton.appBar(
+            key: const Key('feed_notifications_button'),
+            onTap: () => context.push(AppRoutes.notificationsInbox),
+          ),
           IconButton(
             key: const Key('feed_topics_button'),
             onPressed: () => context.push(AppRoutes.topics),

@@ -58,7 +58,7 @@ void main() {
           builder: (_, _) => const Scaffold(body: Text('Pantalla Apoyo')),
         ),
         GoRoute(
-          path: AppRoutes.notifications,
+          path: AppRoutes.notificationsInbox,
           builder: (_, _) =>
               const Scaffold(body: Text('Pantalla Notificaciones')),
         ),
