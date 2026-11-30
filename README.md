@@ -10,11 +10,11 @@ pantalla y acciones principales en el tercio inferior, para usarla con una mano.
 
 ## Entrega final del MVP (Sprint 3)
 
-- **Versión evaluada:** tag [`v2.0.1`](https://github.com/s3ph1code/ProyectoApps_Mobiles/releases/tag/v2.0.1)
+- **Versión evaluada:** tag [`v2.0.2`](https://github.com/s3ph1code/ProyectoApps_Mobiles/releases/tag/v2.0.2)
   sobre `main` (el enlace al commit está en la página del tag).
 - **Cómo correrla:** [Demo en local](#demo-en-local-sin-despliegue) (no hay
   despliegue público: la app usa un Supabase local).
-- **Video demo:** _pendiente de subir_.
+- **Video demo:** https://youtu.be/zfD73utfcHo
 - **Cómo navegar los flujos:** [Recorrido para probar el flujo](#recorrido-para-probar-el-flujo),
   [Cuentas de demostración](#cuentas-de-demostración) y
   [Recorrido por rol](#recorrido-por-rol-para-el-video).
